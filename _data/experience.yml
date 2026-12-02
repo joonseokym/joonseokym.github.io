@@ -4,13 +4,13 @@
 - company: Robotics and Artificial Intelligence Lab (KAIST)
   logo: "/assets/images/logos/railab.png"
   logo_wide: true
-  position: Undergraduate Researcher
+  position: Undergraduate Researcher (Individual Research)
   duration: Dec 2026 &mdash; Present
   summary: <ul class="resume-item-list"><li>Joined Professor Jemin Hwangbo's lab, which designs and builds its own legged robots such as RAIBO.</li><li>Studying reinforcement learning and starting to train locomotion controllers for humanoid and quadruped robots in simulation.</li></ul>
 
 # KAIST Exoskeleton Lab Research
 - company: Exoskeleton Lab (KAIST)
   logo: "/assets/images/logos/exo-lab.svg"
-  position: Undergraduate Research Assistant (Individual Research & URP)
+  position: Undergraduate Researcher (Individual Research & URP)
   duration: Dec 2023 &mdash; Jan 2025
   summary: <ul class="resume-item-list"><li>Conducted comprehensive research on pneumatic mechanomyography (pMMG), encompassing theoretical principles, analog pneumatic sensor selection, and the end-to-end hardware manufacturing process under Professor Kyoungchul Kong.</li><li>Fabricated custom pMMG sensors and developed a robust data acquisition (DAQ) system utilizing NI myRIO and FPGA architecture.</li><li>Validated signal integrity and performance metrics through low-level LabVIEW programming, ensuring precise sensor calibration for robotic exoskeleton applications.</li><li>Prepared a full manuscript as the 2nd author, detailing the design, fabrication, and validation methodologies of the customized pMMG sensor system.</li></ul>
