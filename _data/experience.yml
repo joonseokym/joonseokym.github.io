@@ -1,5 +1,12 @@
 # Experience
 
+# KAIST RAI Lab Research
+- company: Robotics and Artificial Intelligence Lab (KAIST)
+  logo: "/assets/images/logos/kaist.png"
+  position: Undergraduate Researcher
+  duration: Dec 2026 &mdash; Present
+  summary: <ul class="resume-item-list"><li>Joined Professor Jemin Hwangbo's lab, which designs and builds its own legged robots such as RAIBO.</li><li>Studying reinforcement learning and starting to train locomotion controllers for humanoid and quadruped robots in simulation.</li></ul>
+
 # KAIST Exoskeleton Lab Research
 - company: Exoskeleton Lab (KAIST)
   logo: "/assets/images/logos/exo-lab.svg"
