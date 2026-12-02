@@ -112,7 +112,7 @@
     <section class="content-section" id="publications">
       <div class="wrapper">
         <header class="section-header"><h2>Publications and patents</h2></header>
-        {% for pub in site.data.publications %}
+        {% for pub in site.data.publications %}{% if pub.hidden %}{% continue %}{% endif %}
         <div class="entry" itemscope itemtype="http://schema.org/ScholarlyArticle">
           <div class="entry-date">{{ pub.year }}{% if pub.status %}<br><span class="badge">{{ pub.status }}</span>{% endif %}</div>
           <div>

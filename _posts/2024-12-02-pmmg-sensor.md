@@ -5,7 +5,7 @@ title: "pMMG Sensor Placement for Knee Extension Torque Analysis"
 ---
 
 ### Overview
-A pneumatic mechanomyography (pMMG) sensor measures the local mechanical deformation of a contracting muscle as a pressure change inside a small air cell. In this exploratory study with one healthy participant, I measured pMMG responses at multiple attachment positions on the thigh and compared each one with reference knee joint torque, to find where the sensor best reflects knee extension. The squat-group results identified **vastus medialis (VM) 20%** and **vastus lateralis (VL) 30%** as candidate attachment positions. I led the project as first author, and the manuscript is currently under review at **Journal of Sensors (Wiley)**.
+A pneumatic mechanomyography (pMMG) sensor measures the local mechanical deformation of a contracting muscle as a pressure change inside a small air cell. In this exploratory study with one healthy participant, I measured pMMG responses at multiple attachment positions on the thigh and compared each one with reference knee joint torque, to find where the sensor best reflects knee extension. The squat-group results identified **vastus medialis (VM) 20%** and **vastus lateralis (VL) 30%** as candidate attachment positions. I led the project as first author.
 
 ---
 
@@ -24,7 +24,7 @@ Wearable muscle sensors each have practical weaknesses: sEMG is sensitive to ele
   </p>
 </div>
 
-The project ran in two rounds. A first-round experiment (Fig. 1 and Fig. 3) was used to build the sensor system and refine the protocol. The manuscript is based on the second-round experiment, carried out at **Angel Robotics' Daejeon Planet** facility.
+The project ran in two rounds. A first-round experiment (Fig. 1 and Fig. 3) was used to build the sensor system and refine the protocol. The main analysis is based on the second-round experiment, carried out at **Angel Robotics' Daejeon Planet** facility.
 
 Each pMMG sensor contains an MS5607 pressure sensor and is read by an STM32 microcontroller (NUCLEO-G474RE) at 200 Hz, with the firmware developed in **STM32CubeIDE**. In the second round, the sensor was fixed with sports tape and then secured with an elastic band so it stayed at the same spot on the skin throughout the experiment. Reference knee joint torque was computed from a **Vicon** motion-capture system and a force-plate treadmill (MOTEK) using the plug-in gait dynamics model.
 
@@ -68,7 +68,7 @@ For each sensor position, a passive knee movement trial (no voluntary contractio
 * **Walking gives weak, variable relationships.** With a narrow torque range and more movement artifacts, walking produced low R², so it was treated as a comparison condition rather than a basis for choosing positions.
 
 #### 5. Limitations & Current Status
-Because the study involved a single participant, VM 20% and VL 30% are candidate positions, not a definitive guideline. The 30% squat data were excluded due to a data-acquisition error, and knee joint torque is a net joint torque rather than an individual muscle's contribution. Future work should test more participants with repeated measurements. The manuscript, *Placement-Dependent pMMG Responses for Knee Extension Torque Analysis*, is under review at **Journal of Sensors (Wiley)**.
+Because the study involved a single participant, VM 20% and VL 30% are candidate positions, not a definitive guideline. The 30% squat data were excluded due to a data-acquisition error, and knee joint torque is a net joint torque rather than an individual muscle's contribution. Future work should test more participants with repeated measurements.
 
 <div id="unified-image-modal" style="display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(15, 23, 42, 0.85); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); align-items: center; justify-content: center; cursor: zoom-out;" onclick="this.style.display='none'">
   <span style="position: absolute; top: 20px; right: 30px; color: rgba(255,255,255,0.8); font-size: 40px; font-weight: bold;">&times;</span>
