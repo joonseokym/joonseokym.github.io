@@ -6,7 +6,7 @@
   logo_wide: true
   position: Undergraduate Researcher (Individual Research)
   duration: Dec 2026 &mdash; Present
-  summary: <ul class="resume-item-list"><li>Joined Professor Jemin Hwangbo's lab, which designs and builds its own legged robots such as RAIBO.</li><li>Studying reinforcement learning and starting to train locomotion controllers for legged robots in simulation.</li></ul>
+  summary: <ul class="resume-item-list"><li>Joined Professor Jemin Hwangbo's lab, which designs and builds its own robots such as RAIBO.</li><li>Studying reinforcement learning and starting to train locomotion controllers for legged robots in simulation.</li></ul>
 
 # KAIST Exoskeleton Lab Research
 - company: Exoskeleton Lab (KAIST)
