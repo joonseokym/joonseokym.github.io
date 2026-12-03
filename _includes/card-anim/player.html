@@ -1,0 +1,42 @@
+<!-- Runs the project animations registered in window.cardAnims (see the other files in this folder).
+     Each one shows a still frame; it plays while its card is hovered or focused, or, on touch
+     screens and on project pages, while it is on screen. -->
+<script>
+(function () {
+  var anims = window.cardAnims || {};
+  var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var canHover = matchMedia('(hover: hover)').matches;
+
+  [].forEach.call(document.querySelectorAll('svg.project-anim[data-anim]'), function (svg) {
+    var def = anims[svg.getAttribute('data-anim')];
+    if (!def) return;
+    var draw = def.init(svg), phase = def.poster || 0;
+    draw(phase);
+    if (still) return;
+
+    var raf = 0, last = 0, hover = false, seen = false;
+    function frame(now) {
+      phase = (phase + Math.min(Math.max(now - last, 0), 100) / def.period) % 1;
+      last = now;
+      draw(phase);
+      raf = requestAnimationFrame(frame);
+    }
+    function sync() {
+      var on = hover || seen;
+      if (on && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+      if (!on && raf) { cancelAnimationFrame(raf); raf = 0; }
+    }
+
+    var card = svg.closest('.project-card');
+    if (card && canHover) {
+      card.addEventListener('pointerenter', function () { hover = true; sync(); });
+      card.addEventListener('pointerleave', function () { hover = false; sync(); });
+      card.addEventListener('focus', function () { hover = true; sync(); });
+      card.addEventListener('blur', function () { hover = false; sync(); });
+    } else if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) { seen = entries[0].isIntersecting; sync(); },
+        { threshold: card ? 1 : 0.6 }).observe(svg);
+    }
+  });
+})();
+</script>

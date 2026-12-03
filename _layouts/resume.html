@@ -91,15 +91,10 @@
           {% for project in site.data.projects %}
           <a class="project-card" href="{{ project.url | relative_url }}" itemscope itemtype="http://schema.org/CreativeWork">
             <meta itemprop="creator" content="{{ site.resume_name }}" />
-            {% if project.image %}
             {% if project.anim %}
-            <span class="project-media">
-              <img class="project-image" src="{{ project.image | relative_url }}" alt="" loading="lazy" />
-              {% include card-anim/{{ project.anim }}.html %}
-            </span>
-            {% else %}
+            <span class="project-media">{% include card-anim/{{ project.anim }}.html %}</span>
+            {% elsif project.image %}
             <img class="project-image" src="{{ project.image | relative_url }}" alt="" loading="lazy" />
-            {% endif %}
             {% endif %}
             <div class="project-body">
               <div class="project-meta">{{ project.duration | replace: '&mdash;', '–' }} · {{ project.role | replace: ' • ', ' · ' }}</div>
@@ -326,6 +321,7 @@
       }
     });
   </script>
+  {% include card-anim/player.html %}
   {% include nav-walker.html %}
   {% if page.hero_anim == "arm" %}{% include proto-arm.html %}{% endif %}
 </body>

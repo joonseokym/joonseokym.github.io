@@ -103,6 +103,14 @@
         <h1 class="post-title">{{ page.title }}</h1>
       </header>
 
+      {% assign project = site.data.projects | where: "url", page.url | first %}
+      {% if project.anim %}
+      <figure class="post-anim">
+        <span class="project-media">{% include card-anim/{{ project.anim }}.html %}</span>
+        {% if project.anim_caption %}<figcaption>{{ project.anim_caption }}</figcaption>{% endif %}
+      </figure>
+      {% endif %}
+
       <article class="post-content">{{ content }}</article>
     </div>
 
@@ -110,6 +118,7 @@
       <a href="{{ '/' | relative_url }}" class="btn btn-secondary">← Back to resume</a>
     </footer>
 
+    {% include card-anim/player.html %}
     {% unless page.no_walker %}{% include nav-walker.html %}{% endunless %}
   </body>
 </html>

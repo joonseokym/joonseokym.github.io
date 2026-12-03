@@ -1,0 +1,52 @@
+<!-- A leg squats with a pMMG air cell strapped to the front of the thigh. The cell bulges as the
+     muscle contracts, and its pressure (solid line) follows the knee torque (dashed line). -->
+<svg class="project-anim" data-anim="pmmg" viewBox="0 0 160 100" aria-hidden="true">
+  <line class="s-faint" stroke-width="1" x1="14" y1="91" x2="66" y2="91" />
+  <path class="body s-faint" stroke-width="10" />
+  <line class="s-faint" stroke-width="5" x1="35" y1="88" x2="47" y2="88" />
+  <line class="band s-ink" stroke-width="2.4" stroke-linecap="butt" />
+  <ellipse class="cell f-accent" />
+  <path class="s-faint" stroke-width="1" d="M84 22V76H150" />
+  <path class="torque s-soft" stroke-width="1.4" stroke-dasharray="3 3" />
+  <path class="pressure s-accent" stroke-width="1.8" />
+  <circle class="dot f-accent" r="2.4" />
+</svg>
+<script>
+(window.cardAnims = window.cardAnims || {}).pmmg = { poster: 0.64, period: 5600, init: function (svg) {
+  var body = svg.querySelector('.body'), band = svg.querySelector('.band'), cell = svg.querySelector('.cell');
+  var torque = svg.querySelector('.torque'), pressure = svg.querySelector('.pressure'), dot = svg.querySelector('.dot');
+  var AX = 38, AY = 86, LEG = 27, RAD = Math.PI / 180;
+  var X0 = 86, X1 = 148, Y0 = 72, SPAN = 44;
+
+  function depth(q) { return 0.5 - 0.5 * Math.cos(2 * Math.PI * q); }           // squat depth = knee torque
+  function signal(q) { return depth(q - 0.025) * (0.93 + 0.07 * Math.sin(26 * q)); }   // pressure lags slightly
+
+  return function (p) {
+    var s = depth(p);
+    var ts = 28 * s * RAD, tt = -75 * s * RAD, tb = 35 * s * RAD;
+    var kx = AX + LEG * Math.sin(ts), ky = AY - LEG * Math.cos(ts);
+    var ux = Math.sin(tt), uy = -Math.cos(tt);                 // along the thigh, knee to hip
+    var hx = kx + LEG * ux, hy = ky + LEG * uy;
+    body.setAttribute('d', 'M' + AX + ' ' + AY + 'L' + kx.toFixed(1) + ' ' + ky.toFixed(1) + 'L' + hx.toFixed(1) + ' ' + hy.toFixed(1) +
+      'L' + (hx + 26 * Math.sin(tb)).toFixed(1) + ' ' + (hy - 26 * Math.cos(tb)).toFixed(1));
+
+    var nx = -uy, ny = ux;                                     // toward the front of the thigh
+    var sx = kx + ux * LEG * 0.36, sy = ky + uy * LEG * 0.36;
+    band.setAttribute('x1', (sx - nx * 5).toFixed(1)); band.setAttribute('y1', (sy - ny * 5).toFixed(1));
+    band.setAttribute('x2', (sx + nx * 5).toFixed(1)); band.setAttribute('y2', (sy + ny * 5).toFixed(1));
+    var lift = 6 + 1.4 * s;
+    cell.setAttribute('rx', 4.2); cell.setAttribute('ry', (1.5 + 1.7 * s).toFixed(2));
+    cell.setAttribute('transform', 'translate(' + (sx + nx * lift).toFixed(1) + ' ' + (sy + ny * lift).toFixed(1) + ') rotate(' + (Math.atan2(uy, ux) / RAD).toFixed(1) + ')');
+
+    var dt = '', dp = '', steps = Math.max(1, Math.round(60 * p)), px = X0, py = Y0;
+    for (var i = 0; i <= steps; i++) {
+      var q = p * i / steps, x = (X0 + (X1 - X0) * q).toFixed(1);
+      py = Y0 - SPAN * signal(q); px = +x;
+      dt += (i ? 'L' : 'M') + x + ' ' + (Y0 - SPAN * depth(q)).toFixed(1);
+      dp += (i ? 'L' : 'M') + x + ' ' + py.toFixed(1);
+    }
+    torque.setAttribute('d', dt); pressure.setAttribute('d', dp);
+    dot.setAttribute('cx', px); dot.setAttribute('cy', py.toFixed(1));
+  };
+} };
+</script>

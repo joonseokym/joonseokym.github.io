@@ -1,0 +1,71 @@
+<!-- Drop test of the cat-leg landing gear: the folded legs give on impact, the magnets between
+     the joints push back like springs, and the bounce dies out before the next drop. -->
+<svg class="project-anim" data-anim="landing-gear" viewBox="0 0 160 100" aria-hidden="true">
+  <line class="s-faint" stroke-width="1" x1="22" y1="92" x2="138" y2="92" />
+  <g class="legs"></g>
+  <g class="deck">
+    <rect class="f-faint" x="68" y="-17" width="24" height="12" rx="1.5" />
+    <rect class="f-ink" x="54" y="-5" width="52" height="5" rx="1.5" />
+  </g>
+</svg>
+<script>
+(window.cardAnims = window.cardAnims || {})['landing-gear'] = { poster: 0.3, period: 4600, init: function (svg) {
+  var NS = 'http://www.w3.org/2000/svg', RAD = Math.PI / 180, GROUND = 90, DROP = 32;
+  var SEG = [14, 14, 10], OPEN = [22, 28, 20], SHUT = [62, 64, 48];   // segment lengths and angles from vertical
+  function add(parent, name, attrs) {
+    var n = document.createElementNS(NS, name);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    return parent.appendChild(n);
+  }
+  var deck = svg.querySelector('.deck'), legs = [-1, 1].map(function (side) {
+    var g = add(svg.querySelector('.legs'), 'g', {});
+    return {
+      side: side,
+      pad: add(g, 'line', { 'class': 's-soft', 'stroke-width': 3 }),
+      bones: add(g, 'path', { 'class': 's-ink', 'stroke-width': 3.2 }),
+      magnets: [0, 1, 2, 3].map(function () { return add(g, 'circle', { 'class': 'f-accent', r: 1.5 }); }),
+      joints: [0, 1].map(function () { return add(g, 'circle', { 'class': 'f-paper s-ink', 'stroke-width': 1, r: 1.5 }); })
+    };
+  });
+
+  function angles(c) { return OPEN.map(function (a, i) { return (a + (SHUT[i] - a) * c) * RAD; }); }
+  function height(c) { return angles(c).reduce(function (h, a, i) { return h + SEG[i] * Math.cos(a); }, 0); }
+  function ease(t) { return t * t * (3 - 2 * t); }
+  var REST = GROUND - height(0);
+
+  return function (p) {
+    var c = 0, y, t;
+    if (p < 0.22) {                        // falling
+      t = p / 0.22; y = REST - DROP + DROP * t * t;
+    } else if (p < 0.78) {                 // impact and damped bounce
+      t = (p - 0.22) / 0.56; c = 0.42 * (1 - Math.exp(-5 * t) * Math.cos(2 * Math.PI * 3 * t)); y = GROUND - height(c);
+    } else if (p < 0.88) {                 // standing back up
+      c = 0.42 * (1 - ease((p - 0.78) / 0.1)); y = GROUND - height(c);
+    } else {                               // lifted for the next drop
+      y = REST - DROP * ease((p - 0.88) / 0.12);
+    }
+    deck.setAttribute('transform', 'translate(0 ' + y.toFixed(1) + ')');
+
+    var a = angles(c);
+    legs.forEach(function (leg) {
+      var s = leg.side, dir = [1, -1, 1], pts = [[80 + s * 18, y]];
+      for (var i = 0; i < 3; i++) {
+        var q = pts[i];
+        pts.push([q[0] + s * dir[i] * SEG[i] * Math.sin(a[i]), q[1] + SEG[i] * Math.cos(a[i])]);
+      }
+      leg.bones.setAttribute('d', pts.map(function (q, i) { return (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(''));
+      leg.pad.setAttribute('x1', (pts[3][0] - 4).toFixed(1)); leg.pad.setAttribute('x2', (pts[3][0] + 4).toFixed(1));
+      leg.pad.setAttribute('y1', (pts[3][1] + 1).toFixed(1)); leg.pad.setAttribute('y2', (pts[3][1] + 1).toFixed(1));
+      [1, 2].forEach(function (j, k) {     // a magnet on each side of both joints
+        var at = pts[j], prev = pts[j - 1], next = pts[j + 1];
+        [prev, next].forEach(function (o, m) {
+          var l = Math.hypot(o[0] - at[0], o[1] - at[1]), mag = leg.magnets[k * 2 + m];
+          mag.setAttribute('cx', (at[0] + (o[0] - at[0]) / l * 4.5).toFixed(1));
+          mag.setAttribute('cy', (at[1] + (o[1] - at[1]) / l * 4.5).toFixed(1));
+        });
+        leg.joints[k].setAttribute('cx', at[0].toFixed(1)); leg.joints[k].setAttribute('cy', at[1].toFixed(1));
+      });
+    });
+  };
+} };
+</script>

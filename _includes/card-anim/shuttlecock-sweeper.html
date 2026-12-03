@@ -1,0 +1,83 @@
+<!-- Side view of the sweeper being pushed to the left. The ground wheel drives everything:
+     the brush sweeps shuttlecocks onto the belt, the belt lifts them, and they drop into the tube. -->
+<svg class="project-anim" data-anim="shuttlecock-sweeper" viewBox="0 0 160 100" aria-hidden="true">
+  <line class="s-faint" stroke-width="1" x1="0" y1="91" x2="160" y2="91" />
+  <g class="dashes s-faint" stroke-width="1"></g>
+  <path class="s-ink" stroke-width="2" d="M122 74L48 80M92 28L100 76" />
+  <rect class="f-paper s-ink" stroke-width="1.4" x="99" y="30" width="12" height="27" rx="2" />
+  <line class="s-soft" stroke-width="3.2" x1="48" y1="80" x2="92" y2="28" />
+  <g class="cleats s-ink" stroke-width="1.2"></g>
+  <circle class="f-paper s-ink" stroke-width="1.4" cx="48" cy="80" r="3" /><circle class="f-paper s-ink" stroke-width="1.4" cx="92" cy="28" r="3" />
+  <g class="brush s-soft" stroke-width="1.2"><circle class="f-paper s-ink" cx="36" cy="82" r="2.2" /></g>
+  <g class="shuttles"></g>
+  <circle class="f-paper s-ink" stroke-width="4" cx="122" cy="74" r="14" />
+  <g class="spokes s-ink" stroke-width="1.6"></g>
+  <circle class="f-accent" cx="122" cy="74" r="3" />
+</svg>
+<script>
+(window.cardAnims = window.cardAnims || {})['shuttlecock-sweeper'] = { poster: 0.12, period: 4200, init: function (svg) {
+  var NS = 'http://www.w3.org/2000/svg';
+  function add(parent, name, attrs) {
+    var n = document.createElementNS(NS, name);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    return parent.appendChild(n);
+  }
+  var WX = 122, WY = 74, WR = 15, TRAVEL = WR * 2 * Math.PI / 5 * 6;   // ground passed per cycle
+  var P1 = [48, 80], P2 = [92, 28];
+  var bl = Math.hypot(P2[0] - P1[0], P2[1] - P1[1]);
+  var bx = (P2[0] - P1[0]) / bl, by = (P2[1] - P1[1]) / bl, nx = by, ny = -bx;   // belt direction and its upper side
+  var tilt = Math.atan2(by, bx) * 180 / Math.PI + 90;
+
+  var dashes = [], cleats = [], shuttles = [], i;
+  for (i = 0; i < 10; i++) dashes.push(add(svg.querySelector('.dashes'), 'line', { y1: 95, y2: 95 }));
+  for (i = 0; i < 6; i++) cleats.push(add(svg.querySelector('.cleats'), 'line', {}));
+  var brush = svg.querySelector('.brush'), spokes = svg.querySelector('.spokes');
+  for (i = 0; i < 12; i++) {
+    var a = i * Math.PI / 6;
+    brush.insertBefore(add(brush, 'line', { x1: 36, y1: 82, x2: (36 + 7 * Math.cos(a)).toFixed(1), y2: (82 + 7 * Math.sin(a)).toFixed(1) }), brush.firstChild);
+  }
+  for (i = 0; i < 5; i++) {
+    var b = i * 2 * Math.PI / 5;
+    add(spokes, 'line', { x1: WX, y1: WY, x2: (WX + 11 * Math.cos(b)).toFixed(1), y2: (WY + 11 * Math.sin(b)).toFixed(1) });
+  }
+  for (i = 0; i < 3; i++) {
+    var g = add(svg.querySelector('.shuttles'), 'g', {});
+    add(g, 'path', { 'class': 'f-paper s-ink', 'stroke-width': 1, d: 'M-1.6 -1.5L-3.8 -8.5H3.8L1.6 -1.5Z' });
+    add(g, 'circle', { 'class': 'f-accent', r: 2.1 });
+    shuttles.push(g);
+  }
+
+  function mix(a, b, t) { return a + (b - a) * t; }
+  var START = [P1[0] + nx * 4.5 + bx * 2, P1[1] + ny * 4.5 + by * 2], END = [P2[0] + nx * 4.5, P2[1] + ny * 4.5];
+
+  return function (p) {
+    dashes.forEach(function (d, k) {
+      var x = (k * TRAVEL / 6 + p * TRAVEL) % (TRAVEL * 10 / 6) - 10;
+      d.setAttribute('x1', x.toFixed(1)); d.setAttribute('x2', (x + 6).toFixed(1));
+    });
+    cleats.forEach(function (c, k) {
+      var s = ((k / 6 + p) % 1) * bl, x = P1[0] + bx * s, y = P1[1] + by * s;
+      c.setAttribute('x1', (x + nx * 1.6).toFixed(1)); c.setAttribute('y1', (y + ny * 1.6).toFixed(1));
+      c.setAttribute('x2', (x + nx * 3.6).toFixed(1)); c.setAttribute('y2', (y + ny * 3.6).toFixed(1));
+    });
+    brush.setAttribute('transform', 'rotate(' + (p * 720).toFixed(1) + ' 36 82)');
+    spokes.setAttribute('transform', 'rotate(' + (-p * 432).toFixed(1) + ' ' + WX + ' ' + WY + ')');
+
+    shuttles.forEach(function (g, k) {
+      var q = (p + k / 3) % 1, x, y, rot = 0, op = 1, t;
+      if (q < 0.3) {                       // lying ahead on the floor
+        x = 36 - (0.3 - q) * TRAVEL; y = 88.5; op = Math.min(1, q / 0.04);
+      } else if (q < 0.4) {                // swept up by the brush
+        t = (q - 0.3) / 0.1; x = mix(36, START[0], t); y = mix(88.5, START[1], t) - 5 * Math.sin(Math.PI * t); rot = tilt * t;
+      } else if (q < 0.82) {               // riding the belt
+        t = (q - 0.4) / 0.42; x = mix(START[0], END[0], t); y = mix(START[1], END[1], t); rot = tilt;
+      } else {                             // dropping into the tube
+        t = (q - 0.82) / 0.18; x = mix(END[0], 105, Math.min(1, t * 2)); y = END[1] - 6 * Math.sin(Math.PI * Math.min(1, t * 2)) + 26 * t * t;
+        rot = tilt * (1 - Math.min(1, t * 2)); op = Math.min(1, (1 - t) / 0.3);
+      }
+      g.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') rotate(' + rot.toFixed(1) + ')');
+      g.setAttribute('opacity', op.toFixed(2));
+    });
+  };
+} };
+</script>
