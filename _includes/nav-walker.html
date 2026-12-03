@@ -1,0 +1,171 @@
+<!--
+  Walking robot in the top navigation.
+  A small quadruped walks along the bottom line of the nav as a scroll-progress
+  marker: it trots forward as you scroll down, turns around when you scroll up,
+  hops when clicked, and crouches after standing idle for a while. Tick marks on
+  the line show where each section starts. Styles are in _sass/_resume.scss.
+-->
+<script>
+(function () {
+  var nav = document.querySelector('.site-nav');
+  var wrap = nav && nav.querySelector('.wrapper');
+  if (!nav || !wrap) return;
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var NS = 'http://www.w3.org/2000/svg';
+  function el(name, attrs, parent) {
+    var n = document.createElementNS(NS, name);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+
+  // Robot dimensions in px. The robot is drawn facing right, standing on y = GROUND.
+  var GROUND = 29, STAND = 14.5, CROUCH = 8.5, THIGH = 9, SHANK = 9, BODY_L = 36, BODY_H = 9;
+  var HIPS = [6, BODY_L - 6];                         // hind hip, front hip
+  var HIP_Y = BODY_H - 2;                             // hip joint height within the body
+
+  nav.classList.add('has-walker');
+  var svg = el('svg', { 'class': 'walker-svg', 'aria-hidden': 'true' }, nav);
+  var ticks = el('g', {}, svg);
+  var trail = el('line', { 'class': 'trail', y1: GROUND, y2: GROUND }, svg);
+  var bot = el('g', { 'class': 'bot' }, svg);
+  el('rect', { 'class': 'hit', x: -6, y: 0, width: BODY_L + 18, height: GROUND + 1 }, bot);
+
+  var legs = [];
+  function addLeg(hip, phase, cls, dx) { legs.push({ hip: hip, phase: phase, dx: dx, path: el('path', { 'class': 'leg ' + cls }, bot) }); }
+  addLeg(0, 0.5, 'far', 2.5); addLeg(1, 0, 'far', 2.5);         // far side, drawn behind the body
+  var body = el('g', {}, bot);
+  el('rect', { 'class': 'body', x: 0, y: 0, width: BODY_L, height: BODY_H, rx: 3.5 }, body);
+  el('rect', { 'class': 'body', x: BODY_L - 5, y: -3.5, width: 9.5, height: 7.5, rx: 2.6 }, body);   // sensor head
+  el('circle', { 'class': 'eye', cx: BODY_L + 1.9, cy: 0, r: 1.5 }, body);
+  addLeg(0, 0, 'near', 0); addLeg(1, 0.5, 'near', 0);           // near side, diagonal pairs move together (trot)
+  var hips = el('g', {}, bot);
+  HIPS.forEach(function (hx) { el('circle', { 'class': 'hip', cx: hx, cy: HIP_Y, r: 2.5 }, hips); });
+
+  // Foot position relative to its hip: on the ground moving backward for half
+  // the cycle (stance), then lifted and swung forward (swing).
+  function foot(phase, stride, lift) {
+    var p = phase - Math.floor(phase);
+    if (p < 0.5) return [stride * (0.5 - p * 2), 0];
+    var t = (p - 0.5) * 2;
+    return [stride * (t - 0.5), -lift * Math.sin(Math.PI * t)];
+  }
+
+  // Two-link leg inverse kinematics, knee bending backward
+  function legPath(hx, hy, fx, fy) {
+    var dx = fx - hx, dy = fy - hy, n = Math.hypot(dx, dy) || 0.001;
+    var d = Math.min(n, THIGH + SHANK - 0.05);
+    var a = (THIGH * THIGH - SHANK * SHANK + d * d) / (2 * d);
+    var h = Math.sqrt(Math.max(0, THIGH * THIGH - a * a));
+    var mx = hx + a * dx / n, my = hy + a * dy / n;
+    var kx = mx - h * dy / n, ky = my + h * dx / n;
+    if (kx > mx) { kx = mx + h * dy / n; ky = my - h * dx / n; }
+    return 'M' + hx.toFixed(2) + ' ' + hy.toFixed(2) + 'L' + kx.toFixed(2) + ' ' + ky.toFixed(2) + 'L' + fx.toFixed(2) + ' ' + fy.toFixed(2);
+  }
+
+  // ---- Track layout: content edges, and where each section sits along it
+  var left = 0, right = 0, maxScroll = 1, laidOut = 0;
+  var marks = [].map.call(nav.querySelectorAll('.site-nav-links a[href^="#"]'), function (link) {
+    var target = document.getElementById(link.getAttribute('href').slice(1));
+    return target ? { link: link, target: target, tick: el('line', { 'class': 'tick', y1: GROUND - 1, y2: GROUND - 6 }, ticks) } : null;
+  }).filter(Boolean);
+
+  function layout() {
+    var r = wrap.getBoundingClientRect(), n = nav.getBoundingClientRect(), cs = getComputedStyle(wrap);
+    left = r.left - n.left + parseFloat(cs.paddingLeft);
+    right = r.right - n.left - parseFloat(cs.paddingRight) - BODY_L - 7;
+    maxScroll = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+    marks.forEach(function (m) {
+      var margin = parseFloat(getComputedStyle(m.target).scrollMarginTop) || 0;
+      m.top = m.target.getBoundingClientRect().top + scrollY - margin;
+      var cx = left + (right - left) * clamp(m.top / maxScroll, 0, 1) + BODY_L / 2;
+      m.tick.setAttribute('x1', cx); m.tick.setAttribute('x2', cx);
+    });
+    laidOut = performance.now();
+  }
+  function goal() { return left + (right - left) * clamp(scrollY / maxScroll, 0, 1); }
+  function markSections() {
+    var current = null;
+    marks.forEach(function (m) {
+      var passed = scrollY >= m.top - 4;
+      m.tick.classList.toggle('is-passed', passed);
+      if (passed) current = m;
+    });
+    marks.forEach(function (m) { m.link.classList.toggle('is-active', m === current); });
+  }
+
+  // ---- State
+  var x = 0, phase = 0, amp = 0, speed = 0, facing = 1, hipH = STAND;
+  var hopStart = null, hopY = 0, crouched = false, idleSince = 0, last = 0, running = false, idleTimer = null;
+
+  function render() {
+    var bob = amp * 0.7 * Math.abs(Math.sin(phase * 2 * Math.PI));
+    var top = GROUND - hipH - HIP_Y - bob - hopY;                  // y of the body's top edge
+    var cycle = 20 + speed * 5;                                    // px travelled per gait cycle
+    var stride = cycle / 2 * amp, lift = 5 * amp;
+    legs.forEach(function (l) {
+      var hx = HIPS[l.hip] + l.dx, hy = top + HIP_Y;
+      var f = foot(phase + l.phase, stride, lift);
+      l.path.setAttribute('d', legPath(hx, hy, hx + f[0], GROUND - 1.5 + f[1] - hopY * 0.8));
+    });
+    var t = 'translate(0 ' + top.toFixed(2) + ')';
+    body.setAttribute('transform', t); hips.setAttribute('transform', t);
+    bot.setAttribute('transform', 'translate(' + x.toFixed(2) + ' 0)' + (facing < 0 ? ' translate(' + BODY_L + ' 0) scale(-1 1)' : ''));
+    trail.setAttribute('x1', left);
+    trail.setAttribute('x2', Math.max(left, x + BODY_L / 2).toFixed(1));
+  }
+
+  function tick(now) {
+    var dt = Math.min(3, (now - last) / 16.67); last = now;
+    var gap = goal() - x, v;
+    if (reduce) { v = 0; x += gap; }                               // reduced motion: move without animating
+    else {
+      v = clamp(gap * 0.08, -4.2, 4.2);                            // px per frame, capped walking speed
+      if (Math.abs(gap) < 0.4) v = gap;
+      x += v * dt;
+    }
+    speed = Math.abs(v);
+    if (speed > 0.3) facing = v > 0 ? 1 : -1;                      // turn to face the way it walks
+    phase += (v * facing * dt) / (20 + speed * 5);
+    var moving = speed > 0.05;
+    amp += ((moving ? 1 : 0) - amp) * 0.16 * dt;                   // feet settle under the hips when it stops
+    if (moving) { idleSince = now; crouched = false; }
+    else if (!reduce && now - idleSince > 6000) crouched = true;   // rest after standing idle
+    var wantH = crouched ? CROUCH : STAND;
+    hipH += (wantH - hipH) * 0.12 * dt;
+    if (hopStart !== null) {
+      var ht = (now - hopStart) / 520;
+      if (ht >= 1) { hopStart = null; hopY = 0; } else hopY = 13 * 4 * ht * (1 - ht);
+    }
+    render();
+    if (moving || amp > 0.01 || hopStart !== null || Math.abs(wantH - hipH) > 0.05) requestAnimationFrame(tick);
+    else {
+      amp = 0; hipH = wantH; render(); running = false;
+      clearTimeout(idleTimer);
+      if (!crouched && !reduce) idleTimer = setTimeout(wake, Math.max(50, 6050 - (now - idleSince)));
+    }
+  }
+  function wake() {
+    if (performance.now() - laidOut > 1000) layout();
+    markSections();
+    if (!running) { running = true; last = performance.now(); requestAnimationFrame(tick); }
+  }
+
+  bot.addEventListener('click', function () {
+    if (reduce || hopStart !== null) return;
+    hopStart = performance.now(); idleSince = hopStart; crouched = false;
+    wake();
+  });
+  addEventListener('scroll', wake, { passive: true });
+  addEventListener('resize', function () { layout(); wake(); });
+  addEventListener('load', function () { layout(); wake(); });
+
+  layout();
+  x = reduce ? goal() : -BODY_L - 30;                              // walk in from the left edge on load
+  idleSince = performance.now();
+  render();
+  wake();
+})();
+</script>

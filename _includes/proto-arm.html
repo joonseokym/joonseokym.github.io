@@ -1,0 +1,190 @@
+<!-- PROTOTYPE: a robot arm sketches the profile photo on load, then tracks the cursor. -->
+<style>
+  .hero { overflow: clip; }
+  .avatar-stage { position: relative; flex-shrink: 0; line-height: 0; z-index: 1; cursor: pointer; }
+  .avatar-stage .avatar { display: block; transition: opacity .6s ease; }
+  .avatar-stage.is-drawing .avatar { opacity: 0; }
+  svg.arm-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .arm-svg .paper { fill: #fff; transition: opacity .6s ease; }
+  .arm-svg .sketch { transition: opacity .6s ease; }
+  .arm-svg.is-done .paper, .arm-svg.is-done .sketch { opacity: 0; }
+  .arm-svg .arm { opacity: 0; transition: opacity .35s ease; }
+  .arm-svg.is-on .arm { opacity: 1; }
+  .arm-svg .link { stroke: var(--text); stroke-linecap: round; fill: none; }
+  .arm-svg .joint { fill: var(--surface); stroke: var(--text); stroke-width: 2.5; }
+  .arm-svg .hub { fill: var(--accent); }
+  .arm-svg .base { fill: var(--text); }
+  .arm-svg .pen { stroke: var(--accent); stroke-width: 3; stroke-linecap: round; }
+</style>
+<script>
+(function () {
+  var img = document.querySelector('.hero .avatar');
+  if (!img || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  var NS = 'http://www.w3.org/2000/svg';
+  var W = 168, H = 216;                 // drawing units = photo size on desktop
+  var L1 = 190, L2 = 185;               // link lengths
+  var mobile = matchMedia('(max-width: 600px)');
+
+  // Base position and elbow side are chosen so the elbow stays clear of the text:
+  // below the photo on desktop, to its right on phones.
+  function config() {
+    return mobile.matches
+      ? { base: [232, 200], side: 1,  rest: [205, 110], l1: 170, l2: 160 }
+      : { base: [168, 320], side: -1, rest: [118, 262], l1: L1,  l2: L2 };
+  }
+  var cfg = config();
+
+  function el(name, attrs, parent) {
+    var n = document.createElementNS(NS, name);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+
+  // Wrap the photo so the SVG can sit exactly on top of it
+  var stage = document.createElement('span');
+  stage.className = 'avatar-stage';
+  img.parentNode.insertBefore(stage, img);
+  stage.appendChild(img);
+
+  var svg = el('svg', { 'class': 'arm-svg', viewBox: '0 0 ' + W + ' ' + H, 'aria-hidden': 'true' }, stage);
+  var defs = el('defs', {}, svg);
+
+  // Pencil-sketch look: grayscale -> edge detect -> dark lines on white paper
+  var f = el('filter', { id: 'arm-sketch', 'color-interpolation-filters': 'sRGB', x: 0, y: 0, width: 1, height: 1 }, defs);
+  el('feColorMatrix', { type: 'saturate', values: 0 }, f);
+  el('feGaussianBlur', { stdDeviation: 0.6 }, f);
+  el('feConvolveMatrix', { order: 3, kernelMatrix: '-1 -1 -1 -1 8 -1 -1 -1 -1', preserveAlpha: 'true' }, f);
+  var ct = el('feComponentTransfer', {}, f);
+  ['feFuncR', 'feFuncG', 'feFuncB'].forEach(function (n) { el(n, { type: 'linear', slope: -5, intercept: 1 }, ct); });
+
+  var clip = el('clipPath', { id: 'arm-clip' }, defs);
+  el('rect', { width: W, height: H, rx: 12 * W / (img.clientWidth || W) }, clip);
+
+  // The pen path: back-and-forth strokes with a slight hand wobble
+  var d = '', row = 0;
+  for (var y = 10; y <= H - 8; y += 18, row++) {
+    var ltr = row % 2 === 0;
+    for (var i = 0; i <= 8; i++) {
+      var x = (ltr ? i : 8 - i) / 8 * (W - 12) + 6;
+      var yy = y + Math.sin(i * 1.7 + row) * 2.2;
+      d += (d ? ' L' : 'M') + x.toFixed(1) + ' ' + yy.toFixed(1);
+    }
+  }
+  var mask = el('mask', { id: 'arm-mask', maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: W, height: H }, defs);
+  var stroke = el('path', { d: d, fill: 'none', stroke: '#fff', 'stroke-width': 21, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, mask);
+  var total = stroke.getTotalLength();
+  stroke.setAttribute('stroke-dasharray', total);
+  stroke.setAttribute('stroke-dashoffset', total);
+
+  var drawn = el('g', { 'clip-path': 'url(#arm-clip)' }, svg);
+  var inked = el('g', { mask: 'url(#arm-mask)' }, drawn);
+  el('rect', { 'class': 'paper', width: W, height: H }, inked);
+  el('image', { 'class': 'sketch', href: img.currentSrc || img.src, width: W, height: H, preserveAspectRatio: 'xMidYMid slice', filter: 'url(#arm-sketch)' }, inked);
+
+  var arm = el('g', { 'class': 'arm' }, svg);
+  var base = el('rect', { 'class': 'base', width: 40, height: 10, rx: 3 }, arm);
+  var link1 = el('line', { 'class': 'link', 'stroke-width': 9 }, arm);
+  var link2 = el('line', { 'class': 'link', 'stroke-width': 6.5 }, arm);
+  var pen = el('line', { 'class': 'pen' }, arm);
+  var jBase = el('circle', { 'class': 'joint', r: 8 }, arm);
+  var hBase = el('circle', { 'class': 'hub', r: 3 }, arm);
+  var jElbow = el('circle', { 'class': 'joint', r: 6 }, arm);
+  var hElbow = el('circle', { 'class': 'hub', r: 2.2 }, arm);
+
+  // Two-link inverse kinematics: place the pen tip at (x, y)
+  var tip = cfg.rest.slice();
+  function pose(x, y) {
+    var bx = cfg.base[0], by = cfg.base[1], a1 = cfg.l1, a2 = cfg.l2;
+    var dx = x - bx, dy = y - by, dist = Math.hypot(dx, dy);
+    var reach = Math.min(Math.max(dist, Math.abs(a1 - a2) + 1), a1 + a2 - 1);
+    dx *= reach / dist; dy *= reach / dist;
+    var a = (a1 * a1 - a2 * a2 + reach * reach) / (2 * reach);
+    var h = Math.sqrt(Math.max(0, a1 * a1 - a * a));
+    var ex = bx + a * dx / reach - cfg.side * h * dy / reach;
+    var ey = by + a * dy / reach + cfg.side * h * dx / reach;
+    var tx = bx + dx, ty = by + dy;
+    var ux = (tx - ex) / a2, uy = (ty - ey) / a2;
+
+    base.setAttribute('x', bx - 20); base.setAttribute('y', by + 6);
+    link1.setAttribute('x1', bx); link1.setAttribute('y1', by); link1.setAttribute('x2', ex); link1.setAttribute('y2', ey);
+    link2.setAttribute('x1', ex); link2.setAttribute('y1', ey); link2.setAttribute('x2', tx - ux * 12); link2.setAttribute('y2', ty - uy * 12);
+    pen.setAttribute('x1', tx - ux * 12); pen.setAttribute('y1', ty - uy * 12); pen.setAttribute('x2', tx); pen.setAttribute('y2', ty);
+    [jBase, hBase].forEach(function (c) { c.setAttribute('cx', bx); c.setAttribute('cy', by); });
+    [jElbow, hElbow].forEach(function (c) { c.setAttribute('cx', ex); c.setAttribute('cy', ey); });
+    tip = [tx, ty];
+  }
+
+  function ease(t) { return t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+  function tween(ms, step, done) {
+    var t0 = performance.now();
+    (function frame(now) {
+      var t = Math.min(1, (now - t0) / ms);
+      step(ease(t));
+      if (t < 1) requestAnimationFrame(frame); else if (done) done();
+    })(t0);
+  }
+  function moveTo(target, ms, done) {
+    var from = tip.slice();
+    tween(ms, function (t) { pose(from[0] + (target[0] - from[0]) * t, from[1] + (target[1] - from[1]) * t); }, done);
+  }
+
+  // ---- Intro: sketch the photo, then reveal the real one
+  var busy = false;
+  function draw() {
+    if (busy) return;
+    busy = true;
+    stage.classList.add('is-drawing');
+    svg.classList.remove('is-done');
+    svg.classList.add('is-on');
+    stroke.setAttribute('stroke-dashoffset', total);
+    var start = stroke.getPointAtLength(0);
+    moveTo([start.x, start.y], 450, function () {
+      tween(2600, function (t) {
+        var p = stroke.getPointAtLength(total * t);
+        stroke.setAttribute('stroke-dashoffset', total * (1 - t));
+        pose(p.x, p.y);
+      }, function () {
+        stage.classList.remove('is-drawing');
+        svg.classList.add('is-done');
+        moveTo(cfg.rest, 700, function () { busy = false; });
+      });
+    });
+  }
+
+  // ---- Afterwards: the pen tracks the cursor while it is near the photo
+  var goal = null, following = false;
+  function follow() {
+    if (busy || !goal) { following = false; return; }
+    var nx = tip[0] + (goal[0] - tip[0]) * 0.14, ny = tip[1] + (goal[1] - tip[1]) * 0.14;
+    pose(nx, ny);
+    if (Math.hypot(goal[0] - nx, goal[1] - ny) > 0.3) requestAnimationFrame(follow); else following = false;
+  }
+  window.addEventListener('pointermove', function (e) {
+    if (e.pointerType === 'touch') return;
+    var r = stage.getBoundingClientRect(), k = W / r.width;
+    var x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k;
+    var near = x > -150 && x < W + 150 && y > -120 && y < H + 200;
+    goal = near ? [Math.min(Math.max(x, -4), W + 4), Math.min(Math.max(y, -4), H + 4)] : cfg.rest;
+    if (!following && !busy) { following = true; requestAnimationFrame(follow); }
+  });
+
+  stage.addEventListener('click', draw);                 // click the photo to replay
+  mobile.addEventListener('change', function () { cfg = config(); if (!busy) pose(cfg.rest[0], cfg.rest[1]); });
+
+  // Debug helper for the prototype: freeze the intro at progress t (0..1)
+  window.__armFreeze = function (t) {
+    busy = true; stage.classList.add("is-drawing"); svg.classList.remove("is-done"); svg.classList.add("is-on");
+    var p = stroke.getPointAtLength(total * t); stroke.setAttribute("stroke-dashoffset", total * (1 - t)); pose(p.x, p.y);
+  };
+
+  pose(cfg.rest[0], cfg.rest[1]);
+  function boot() {
+    var seen = false;
+    try { seen = sessionStorage.getItem('armIntro') === '1'; sessionStorage.setItem('armIntro', '1'); } catch (e) {}
+    if (seen) { svg.classList.add('is-on', 'is-done'); } else { draw(); }
+  }
+  if (img.complete) boot(); else img.addEventListener('load', boot);
+})();
+</script>
