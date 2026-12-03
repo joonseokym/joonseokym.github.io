@@ -50,9 +50,11 @@
     pointer-events: none;
 
     .trail { stroke: $accent; stroke-width: 2; stroke-linecap: round; }
-    .rock .stone { fill: $faint; stroke: $faint; stroke-width: 1; stroke-linejoin: round; transition: fill .2s ease, stroke .2s ease; }
-    .rock .crease { fill: none; stroke: $white; stroke-width: 0.9; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
-    .rock.is-passed .stone { fill: $accent; stroke: $accent; }
+    // Rocks under the links: grey, darker under the pointer, accent for the section being read
+    .rock .stone { fill: $faint; stroke: $faint; stroke-width: 1; stroke-linejoin: round; pointer-events: auto; cursor: pointer; transition: fill .2s ease, stroke .2s ease; }
+    .rock .crease { fill: none; stroke: $white; stroke-width: 0.9; stroke-linecap: round; stroke-linejoin: round; opacity: .75; pointer-events: none; }
+    .rock.is-hover .stone { fill: $muted; stroke: $muted; }
+    .rock.is-current .stone { fill: $accent; stroke: $accent; }
     .bot { pointer-events: auto; cursor: grab; touch-action: none; }
     .bot:active { cursor: grabbing; }
     .hit { fill: transparent; }
@@ -84,6 +86,53 @@
       flex: 1;
       justify-content: space-between;
       gap: 8px;
+    }
+  }
+
+  // With the script running (.has-rocks) the links move to a row at the top
+  // of the bar and the script puts a rock on the line under each one; the
+  // space between is the robot's. Without the script the bar stays as above.
+  &.has-rocks {
+    padding-bottom: 0;
+
+    .wrapper { height: 84px; align-items: flex-start; }
+
+    .site-nav-links {
+      gap: 34px;
+      margin: 12px auto 0;
+
+      a { display: block; line-height: 20px; }
+    }
+
+    // Project pages: the back link on the left, one link per numbered heading on the right
+    &.post-nav {
+      .site-name { display: none; }
+      .back-link { margin-top: 12px; line-height: 20px; white-space: nowrap; }
+      .site-nav-links { gap: 22px; margin: 12px 0 0; }
+    }
+
+    // Phones: the links gather on the right, which leaves a patch of ground
+    // on the left for the robot to wait on before the first section.
+    @include media_mobile {
+      .wrapper { padding: 0 10px; }
+
+      .site-nav-links {
+        flex: none;
+        margin: 12px 0 0 auto;
+        gap: 14px;
+        font-size: 13.5px;
+      }
+
+      // Project pages: numbers only, spaced so each rock has room
+      &.post-nav {
+        .rock-w { display: none; }
+
+        .site-nav-links {
+          gap: 2px;
+
+          a { min-width: 46px; text-align: center; }
+        }
+      }
     }
   }
 }

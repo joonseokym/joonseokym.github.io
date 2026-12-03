@@ -5,8 +5,14 @@
   as a scroll-progress marker. Its gait follows its speed: walk when slow, trot
   at normal speed, bound when it has far to go. It turns around when you scroll
   up, hops when clicked (a double-click opens a small running game), can be picked up and dropped, looks at a nearby cursor,
-  and, left standing, fidgets a few times (a hop, a wiggle, a paw tap, a stretch) before crouching to rest. Small rocks on the line mark where each section
-  starts, and the robot climbs over them. Styles are in _sass/_resume.scss.
+  and, left standing, fidgets a few times (a hop, a wiggle, a paw tap, a stretch) before crouching to rest.
+  The section links are its route: under each link a small rock sits on the
+  line, and the robot stands on the rock of the section you are reading.
+  Between rocks it either walks (down, across and up, following your
+  scrolling) or leaps from one to the next, picked at random each time it
+  settles. Clicking a rock works like clicking its link. Project pages get
+  their links from the numbered headings of the article ("2. Mechanism &
+  Design" becomes "2 Mechanism"). Styles are in _sass/_resume.scss.
 -->
 <script>
 (function () {
@@ -43,7 +49,7 @@
   var ticks = el('g', {}, svg);
   var trail = el('line', { 'class': 'trail', y1: GROUND, y2: GROUND }, svg);
   var bot = el('g', { 'class': 'bot' }, svg);
-  el('rect', { 'class': 'hit', x: -6, y: 0, width: BODY_L + 14, height: GROUND + 1 }, bot);
+  var hit = el('rect', { 'class': 'hit', x: -6, y: 0, width: BODY_L + 14, height: GROUND + 1 }, bot);
 
   var legs = [];
   function addLeg(front, slot, cls, dx) {
@@ -91,32 +97,65 @@
 
   // ---- Track layout: content edges, and where each section sits along it
   var left = 0, right = 0, maxScroll = 1, laidOut = 0, scale = 1;
-  // Marks come from the nav's section links; on pages without them (project
-  // posts), from the numbered headings in the article.
+  // Project pages have no section links of their own: make one per numbered heading.
+  if (!nav.querySelector('.site-nav-links')) {
+    var heads = document.querySelectorAll('.post-content h4');
+    if (heads.length) {
+      var list = document.createElement('ul');
+      list.className = 'site-nav-links';
+      [].forEach.call(heads, function (h, i) {
+        if (!h.id) h.id = 'section-' + (i + 1);
+        var full = h.textContent.trim(), parts = /^(\d+)\.\s*(.+)$/.exec(full);
+        var li = document.createElement('li'), a = document.createElement('a');
+        a.href = '#' + h.id; a.title = full; a.setAttribute('aria-label', full);
+        var num = document.createElement('span'), word = document.createElement('span');
+        num.className = 'rock-n'; num.textContent = parts ? parts[1] : String(i + 1);
+        word.className = 'rock-w'; word.textContent = ' ' + (parts ? parts[2] : full).split(/[\s&,]+/)[0];   // hidden on phones
+        a.appendChild(num); a.appendChild(word); li.appendChild(a); list.appendChild(li);
+      });
+      wrap.appendChild(list);
+    }
+  }
   var marks = [].map.call(nav.querySelectorAll('.site-nav-links a[href^="#"]'), function (link) {
     var target = document.getElementById(link.getAttribute('href').slice(1));
     return target ? { link: link, target: target } : null;
   }).filter(Boolean);
-  if (!marks.length) marks = [].map.call(document.querySelectorAll('.post-content h4'), function (h) { return { link: null, target: h }; });
-  marks.forEach(function (m) { m.cx = 0; m.on = true; m.tick = el('g', { 'class': 'rock' }, ticks); });
+  var labeled = marks.length > 0;                                  // without rocks the robot just tracks progress along a line
+  if (labeled) { nav.classList.add('has-rocks'); trail.style.display = 'none'; }
+  marks.forEach(function (m) {
+    m.cx = 0;
+    m.tick = el('g', { 'class': 'rock' }, ticks);
+    m.stone = el('path', { 'class': 'stone' }, m.tick);
+    m.crease = el('path', { 'class': 'crease' }, m.tick);
+    [m.link, m.stone].forEach(function (n) {                       // the link and its rock light up together
+      n.addEventListener('pointerenter', function () { m.tick.classList.add('is-hover'); });
+      n.addEventListener('pointerleave', function () { m.tick.classList.remove('is-hover'); });
+    });
+    m.stone.addEventListener('click', function () { m.link.click(); });
+  });
 
-  // Terrain: each section mark is a rock the robot climbs over. A rock is its
-  // top outline as [x from the centre, height] points, plus crease lines
+  // Terrain: a rock sits on the line under the middle of each link. A rock is
+  // its top outline as [x from the centre, height] points, plus crease lines
   // [x1, h1, x2, h2] that give it facets. The same outline drives the feet.
+  // They are drawn wide enough (ROCK_SX) for the robot to stand on.
+  var ROCK_SX = 1.6, ROCK_SY = 1.35;
   var ROCKS = [
     { top: [[-13, 0], [-10, 5], [-5, 8.5], [1, 10], [6, 7], [10, 3.5], [13, 0]], creases: [[-5, 8.5, -2, 0], [1, 10, 4, 3.5], [4, 3.5, 10, 3.5]] },
     { top: [[-14, 0], [-11, 4], [-7, 7.5], [-1, 8], [3, 11], [8, 8.5], [11, 4], [13, 0]], creases: [[-1, 8, 1, 0], [3, 11, 5, 4.5], [5, 4.5, 11, 4]] },
     { top: [[-12, 0], [-9, 6.5], [-4, 9.5], [2, 8.5], [6, 10], [10, 5.5], [13, 0]], creases: [[-4, 9.5, -6, 3], [-6, 3, -12, 0], [2, 8.5, 5, 0]] }
   ];
   marks.forEach(function (m, i) {
-    var rock = m.rock = ROCKS[i % ROCKS.length];
-    el('path', { 'class': 'stone', d: 'M' + rock.top.map(function (p) { return p[0] + ' ' + (-p[1]); }).join('L') + 'Z' }, m.tick);
-    el('path', { 'class': 'crease', d: rock.creases.map(function (c) { return 'M' + c[0] + ' ' + (-c[1]) + 'L' + c[2] + ' ' + (-c[3]); }).join('') }, m.tick);
+    var src = ROCKS[i % ROCKS.length];
+    var top = src.top.map(function (p) { return [p[0] * ROCK_SX, p[1] * ROCK_SY]; });
+    m.rock = { top: top, hw: Math.max(-top[0][0], top[top.length - 1][0]) };
+    m.stone.setAttribute('d', 'M' + top.map(function (p) { return p[0].toFixed(1) + ' ' + (-p[1]).toFixed(1); }).join('L') + 'Z');
+    m.crease.setAttribute('d', src.creases.map(function (c) {
+      return 'M' + (c[0] * ROCK_SX).toFixed(1) + ' ' + (-c[1] * ROCK_SY).toFixed(1) + 'L' + (c[2] * ROCK_SX).toFixed(1) + ' ' + (-c[3] * ROCK_SY).toFixed(1);
+    }).join(''));
   });
   function terrain(wx) {
     var h = 0;
     for (var i = 0; i < marks.length; i++) {
-      if (!marks[i].on) continue;
       var top = marks[i].rock.top, d = wx - marks[i].cx;
       if (d <= top[0][0] || d >= top[top.length - 1][0]) continue;
       for (var k = 1; k < top.length; k++) {
@@ -133,19 +172,51 @@
     right = r.right - n.left - parseFloat(cs.paddingRight) - BODY_L;
     scale = clamp((right - left) / 700, 0.45, 1);                  // short tracks (phones) switch gait at lower speeds
     maxScroll = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-    var prev = -Infinity;
-    marks.forEach(function (m) {
+    marks.forEach(function (m, i) {
       var margin = parseFloat(getComputedStyle(m.target).scrollMarginTop) || nav.offsetHeight + 16;
-      m.top = m.target.getBoundingClientRect().top + scrollY - margin;
-      var cx = m.cx = left + (right - left) * clamp(m.top / maxScroll, 0, 1) + BODY_L / 2;
-      m.on = cx - prev >= 30;                                      // skip a rock that would overlap the one before it
-      if (m.on) prev = cx;
-      m.tick.style.display = m.on ? '' : 'none';
-      m.tick.setAttribute('transform', 'translate(' + cx.toFixed(1) + ' ' + GROUND + ')');
+      m.top = Math.min(m.target.getBoundingClientRect().top + scrollY - margin, maxScroll);
+      var lr = m.link.getBoundingClientRect();
+      m.cx = lr.left - n.left + lr.width / 2;
+      m.tick.setAttribute('transform', 'translate(' + m.cx.toFixed(1) + ' ' + GROUND + ')');
     });
     laidOut = performance.now();
   }
-  function goal() { return left + (right - left) * clamp(scrollY / maxScroll, 0, 1); }
+  // Where the robot should be for the current scroll position. It waits on
+  // the ground left of the first rock (station -1) and stands on the rock of
+  // the section being read. The crossing to the next rock happens over the
+  // last stretch of scrolling before that section starts.
+  //   Walking: it follows the scrolling step by step and lands as the section begins.
+  //   Leaping (`jumpy`): it stays put until halfway through that stretch, then leaps.
+  var TRAVEL = 480;                                                // px of scrolling spent crossing between rocks
+  var jumpy = false, goalIdx = -1, settled = false;
+  var leap = null, leapU = 0, wantLeap = false;                    // the leap in flight and how far through it (0..1)
+  function station(i) {
+    if (i >= 0) return marks[i].cx - BODY_L / 2;
+    return Math.max(2, marks[0].cx - marks[0].rock.hw - BODY_L - 8);
+  }
+  function stationAt(px) {
+    for (var i = -1; i < marks.length; i++) if (Math.abs(station(i) - px) < 3) return i;
+    return null;
+  }
+  function restHeight(i) {                                         // how high the body rides when standing at a station
+    if (i < 0) return 0;
+    return (terrainSmooth(marks[i].cx + HIP_X) + terrainSmooth(marks[i].cx - HIP_X)) / 2;
+  }
+  function progress() {                                            // section being read, and how far into the crossing to the next
+    var i = -1;
+    for (var k = 0; k < marks.length; k++) if (scrollY >= marks[k].top - 4) i = k;
+    if (i === marks.length - 1) return { i: i, t: 0 };
+    var from = i < 0 ? 0 : marks[i].top, to = marks[i + 1].top, win = Math.max(1, Math.min(TRAVEL, to - from));
+    return { i: i, t: clamp((scrollY - (to - win)) / win, 0, 1) };
+  }
+  function goal() {
+    if (!labeled) return left + (right - left) * clamp(scrollY / maxScroll, 0, 1);
+    var p = progress();
+    if (!jumpy) return p.t > 0 ? mix(station(p.i), station(p.i + 1), p.t * p.t * (3 - 2 * p.t)) : station(p.i);
+    if (p.t > 0.55) goalIdx = p.i + 1;
+    else if (p.t < 0.45 || (goalIdx !== p.i && goalIdx !== p.i + 1)) goalIdx = p.i;
+    return station(goalIdx);
+  }
   function markSections() {
     var current = null;
     marks.forEach(function (m) {
@@ -153,7 +224,10 @@
       m.tick.classList.toggle('is-passed', passed);
       if (passed) current = m;
     });
-    marks.forEach(function (m) { if (m.link) m.link.classList.toggle('is-active', m === current); });
+    marks.forEach(function (m) {
+      m.tick.classList.toggle('is-current', m === current);
+      if (m.link) m.link.classList.toggle('is-active', m === current);
+    });
   }
 
   // ---- State
@@ -183,11 +257,21 @@
     function screen(lx, z) { return cx + (lx - cx) * turn + z * depth; }         // robot-local x and depth -> x as drawn
     function world(lx) { return x + screen(lx, 0); }                             // robot-local x -> track x
     var inAir = clamp(liftY / 8, 0, 1);                                          // 0 on the ground, 1 once lifted clear
-    var hFront = terrainSmooth(world(cx + HIP_X)) * (1 - inAir), hHind = terrainSmooth(world(cx - HIP_X)) * (1 - inAir);
+    // Mid-leap: the body follows an arc from one rock top to the next and the legs tuck in
+    var fly = 0, leapBase = 0, leapArc = 0, leapPitch = 0;
+    if (leap) {
+      fly = clamp(Math.sin(Math.PI * leapU) * 3, 0, 1);
+      leapBase = mix(leap.h0, leap.h1, leapU);
+      leapArc = leap.arc * 4 * leapU * (1 - leapU);
+      leapPitch = -10 * Math.sin(2 * Math.PI * leapU);                             // nose up on the way up, down on the way down
+    }
+    var free = Math.max(inAir, fly);                                             // 1 when the terrain no longer matters
+    var hFront = terrainSmooth(world(cx + HIP_X)) * (1 - free), hHind = terrainSmooth(world(cx - HIP_X)) * (1 - free);
     var pitch = -g.pitch * amp * Math.cos((phase - 0.17) * 2 * Math.PI)          // gait rocking; degrees, + is nose down
       - Math.atan2(hFront - hHind, 2 * HIP_X) * 180 / Math.PI                    // tilt to follow the terrain
-      + look + fPitch + inAir * 7 * Math.sin(air * 0.7);                                  // look at the cursor; wobble while held
-    var cy = GROUND - hipH - bob - hopY - fHop - fBob - liftY - (hFront + hHind) / 2;
+      + look + fPitch + leapPitch + inAir * 7 * Math.sin(air * 0.7);                                  // look at the cursor; wobble while held
+    var cy = GROUND - hipH - bob - hopY - fHop - fBob - liftY - (hFront + hHind) / 2 - fly * leapBase - leapArc;
+    hit.setAttribute('y', (cy + hipH - GROUND).toFixed(1));                      // the click area rides up with the robot
     var rad = pitch * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad) * Math.abs(turn);
     var stride = g.cycle * g.duty * amp, lift = g.lift * amp;
     legs.forEach(function (l) {
@@ -197,6 +281,10 @@
       var fx = cx + off + l.dx + f[0];
       var fy = GROUND - FOOT_R - terrain(world(fx)) + f[1] - (hopY + fHop) * 0.8;   // feet land on top of rocks
       if (l.front && fTap) fy -= Math.max(0, l.z > 0 ? fTap : -fTap);
+      if (fly > 0) {                                                             // tucked legs mid-leap
+        fx = mix(fx, hx + (l.front ? 4 : -5), fly);
+        fy = mix(fy, hy + 12, fly);
+      }
       if (inAir > 0) {                                                           // dangling, paddling legs while held
         fx = mix(fx, hx - 1 + 4 * Math.sin(air + l.slot * 1.6), inAir);
         fy = mix(fy, hy + 16 + 1.5 * Math.cos(air * 1.3 + l.slot), inAir);
@@ -221,14 +309,37 @@
     var dt = clamp((now - last) / 16.67, 0, 3); last = now;      // frame time in 60 fps units; never negative
     var gap = goal() - x, v;
     var airborne = held || liftY > 0;
+    if (leap && (airborne || reduce)) leap = null;
+    wantLeap = false;
+    var here = labeled && jumpy && !leap && !airborne && !reduce ? stationAt(x) : null;
     if (reduce) { v = 0; x += gap; }                               // reduced motion: move without animating
     else if (airborne) v = 0;                                      // being carried or falling: no walking
+    else if (leap) {                                               // in flight
+      leapU = clamp((now - leap.start) / leap.dur, 0, 1);
+      x = mix(leap.from, leap.to, leapU); v = 0; idleSince = now;
+      if (leapU >= 1) { leap = null; hipH -= 4; }                  // landed: a small squash
+    }
+    else if (here !== null && Math.abs(gap) > 3) {                 // standing on a rock with somewhere to be: leap to the next one
+      var dir = gap > 0 ? 1 : -1;
+      v = 0; wantLeap = true; crouched = false; idleSince = now;
+      if (facing !== dir) facing = dir;                            // turn first
+      else if (yaw === (dir > 0 ? 0 : Math.PI)) {
+        var to = station(here + dir), dist = Math.abs(to - x);
+        leap = { from: x, to: to, h0: restHeight(here), h1: restHeight(here + dir), start: now, dur: clamp(300 + dist * 1.8, 380, 640), arc: clamp(6 + dist * 0.06, 10, 15) };
+        leapU = 0;
+      }
+    }
     else {
       v = clamp(gap * 0.07, -MAX_SPEED * scale, MAX_SPEED * scale);
       if (Math.abs(gap) < 0.4) v = gap;
       x += v * dt;
     }
     speed = Math.abs(v);
+    // Each time it comes to rest on a station, pick how it will make the next crossing
+    if (labeled && !reduce) {
+      if (leap || wantLeap || airborne || speed > 0.05) settled = false;
+      else if (!settled && stationAt(x) !== null && progress().t === 0) { settled = true; jumpy = Math.random() < 0.5; goalIdx = stationAt(x); }
+    }
     if (speed > 0.3) facing = v > 0 ? 1 : -1;                      // turn to face the way it walks
 
     // Pick the gait from speed, with a little hysteresis so it doesn't flicker
@@ -244,7 +355,7 @@
     var moving = speed > 0.05;
     amp += ((moving ? 1 : 0) - amp) * 0.16 * dt;                   // feet settle under the hips when it stops
     if (moving) { idleSince = now; crouched = false; }
-    if (moving || airborne || reduce) fidget = null;
+    if (moving || airborne || leap || wantLeap || reduce) fidget = null;
     if (idleSince !== idleMark) { idleMark = idleSince; fidgets = 0; restAt = idleSince + 6000; }   // idle clock restarted: so does the routine
     else if (!reduce && !airborne && !crouched && !fidget && now >= restAt) {
       if (fidgets >= FIDGETS_BEFORE_REST) crouched = true;         // done fidgeting: rest
@@ -280,7 +391,7 @@
 
     // Standing still: turn and tilt toward a nearby cursor
     lookWant = 0;
-    if (pointer && !reduce && !airborne && !moving) {
+    if (pointer && !reduce && !airborne && !moving && !leap && !wantLeap) {
       var n = nav.getBoundingClientRect();
       var dx = pointer.x - (n.left + x + BODY_L / 2), dy = pointer.y - (n.bottom - hipH - 2);
       if (Math.hypot(dx, dy) < 240) {
@@ -296,7 +407,7 @@
     if (Math.abs(yawWant - yaw) < 0.001) yaw = yawWant;
 
     render(g);
-    if (moving || airborne || fidget || amp > 0.01 || hopStart !== null || Math.abs(wantH - hipH) > 0.05 || Math.abs(lookWant - look) > 0.05 || yaw !== yawWant) requestAnimationFrame(tick);
+    if (moving || airborne || leap || wantLeap || fidget || amp > 0.01 || hopStart !== null || Math.abs(wantH - hipH) > 0.05 || Math.abs(lookWant - look) > 0.05 || yaw !== yawWant) requestAnimationFrame(tick);
     else {
       amp = 0; hipH = wantH; render(g); running = false;
       clearTimeout(idleTimer);
