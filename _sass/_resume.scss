@@ -54,12 +54,16 @@
     pointer-events: none;
 
     .trail { stroke: $accent; stroke-width: 2; stroke-linecap: round; }
-    .tick { stroke: $faint; stroke-width: 1.5; stroke-linecap: round; transition: stroke .2s ease; }
-    .tick.is-passed { stroke: $accent; }
-    .bot { pointer-events: auto; cursor: pointer; }
+    .rock .stone { fill: $faint; stroke: $faint; stroke-width: 1; stroke-linejoin: round; transition: fill .2s ease, stroke .2s ease; }
+    .rock .crease { fill: none; stroke: $white; stroke-width: 0.9; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
+    .rock.is-passed .stone { fill: $accent; stroke: $accent; }
+    .bot { pointer-events: auto; cursor: grab; touch-action: none; }
+    .bot:active { cursor: grabbing; }
     .hit { fill: transparent; }
     // RAIBO-style parts: light lattice torso, dark hip modules and legs,
     // lidar on top, accent-colored ball feet.
+    // (non-scaling-stroke keeps outlines even while the body narrows mid-turn)
+    .torso, .lattice, .mast, .lidar-band { vector-effect: non-scaling-stroke; }
     .torso { fill: $white; stroke: $text; stroke-width: 1.3; }
     .lattice { fill: none; stroke: $muted; stroke-width: 0.9; stroke-linejoin: round; }
     .module { fill: $text; }

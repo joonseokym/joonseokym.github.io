@@ -4,8 +4,9 @@
   top, backward-bending knees, ball feet), walks along the bottom line of the nav
   as a scroll-progress marker. Its gait follows its speed: walk when slow, trot
   at normal speed, bound when it has far to go. It turns around when you scroll
-  up, hops when clicked, and crouches after standing idle. Tick marks on the line
-  show where each section starts. Styles are in _sass/_resume.scss.
+  up, hops when clicked, can be picked up and dropped, looks at a nearby cursor,
+  and crouches after standing idle. Small rocks on the line mark where each section
+  starts, and the robot climbs over them. Styles are in _sass/_resume.scss.
 -->
 <script>
 (function () {
@@ -47,7 +48,7 @@
   var legs = [];
   function addLeg(front, slot, cls, dx) {
     var g = el('g', { 'class': 'leg ' + cls }, bot);
-    legs.push({ front: front, slot: slot, dx: dx,
+    legs.push({ front: front, slot: slot, dx: dx, z: cls === 'near' ? 4 : -4,
       thigh: el('line', { 'class': 'thigh' }, g), shank: el('line', { 'class': 'shank' }, g), foot: el('circle', { 'class': 'foot', r: FOOT_R }, g) });
   }
   addLeg(0, 2, 'far', 2.5); addLeg(1, 3, 'far', 2.5);           // far side, drawn behind the body
@@ -65,8 +66,7 @@
   [-1, 1].forEach(function (s) { el('rect', { 'class': 'module', x: s * HIP_X - 4, y: -BODY_H / 2 - 1, width: 8, height: BODY_H + 2, rx: 2 }, body); });
 
   addLeg(0, 0, 'near', 0); addLeg(1, 1, 'near', 0);             // near side
-  var caps = el('g', {}, bot);
-  [-1, 1].forEach(function (s) { el('circle', { 'class': 'hip', cx: s * HIP_X, cy: 0, r: 2.4 }, caps); });
+  legs.slice(2).forEach(function (l) { l.cap = el('circle', { 'class': 'hip', r: 2.4 }, bot); });   // hip joints on the near legs
 
   // Foot position relative to its hip: on the ground moving backward during
   // stance, then lifted and swung forward.
@@ -93,8 +93,34 @@
   var left = 0, right = 0, maxScroll = 1, laidOut = 0, scale = 1;
   var marks = [].map.call(nav.querySelectorAll('.site-nav-links a[href^="#"]'), function (link) {
     var target = document.getElementById(link.getAttribute('href').slice(1));
-    return target ? { link: link, target: target, tick: el('line', { 'class': 'tick', y1: GROUND - 1, y2: GROUND - 6 }, ticks) } : null;
+    return target ? { link: link, target: target, cx: 0, tick: el('g', { 'class': 'rock' }, ticks) } : null;
   }).filter(Boolean);
+
+  // Terrain: each section mark is a rock the robot climbs over. A rock is its
+  // top outline as [x from the centre, height] points, plus crease lines
+  // [x1, h1, x2, h2] that give it facets. The same outline drives the feet.
+  var ROCKS = [
+    { top: [[-13, 0], [-10, 5], [-5, 8.5], [1, 10], [6, 7], [10, 3.5], [13, 0]], creases: [[-5, 8.5, -2, 0], [1, 10, 4, 3.5], [4, 3.5, 10, 3.5]] },
+    { top: [[-14, 0], [-11, 4], [-7, 7.5], [-1, 8], [3, 11], [8, 8.5], [11, 4], [13, 0]], creases: [[-1, 8, 1, 0], [3, 11, 5, 4.5], [5, 4.5, 11, 4]] },
+    { top: [[-12, 0], [-9, 6.5], [-4, 9.5], [2, 8.5], [6, 10], [10, 5.5], [13, 0]], creases: [[-4, 9.5, -6, 3], [-6, 3, -12, 0], [2, 8.5, 5, 0]] }
+  ];
+  marks.forEach(function (m, i) {
+    var rock = m.rock = ROCKS[i % ROCKS.length];
+    el('path', { 'class': 'stone', d: 'M' + rock.top.map(function (p) { return p[0] + ' ' + (-p[1]); }).join('L') + 'Z' }, m.tick);
+    el('path', { 'class': 'crease', d: rock.creases.map(function (c) { return 'M' + c[0] + ' ' + (-c[1]) + 'L' + c[2] + ' ' + (-c[3]); }).join('') }, m.tick);
+  });
+  function terrain(wx) {
+    var h = 0;
+    for (var i = 0; i < marks.length; i++) {
+      var top = marks[i].rock.top, d = wx - marks[i].cx;
+      if (d <= top[0][0] || d >= top[top.length - 1][0]) continue;
+      for (var k = 1; k < top.length; k++) {
+        if (d <= top[k][0]) { h = Math.max(h, mix(top[k - 1][1], top[k][1], (d - top[k - 1][0]) / (top[k][0] - top[k - 1][0]))); break; }
+      }
+    }
+    return h;
+  }
+  function terrainSmooth(wx) { return (terrain(wx - 5) + terrain(wx) + terrain(wx + 5)) / 3; }   // what the body rides on
 
   function layout() {
     var r = wrap.getBoundingClientRect(), n = nav.getBoundingClientRect(), cs = getComputedStyle(wrap);
@@ -105,8 +131,8 @@
     marks.forEach(function (m) {
       var margin = parseFloat(getComputedStyle(m.target).scrollMarginTop) || 0;
       m.top = m.target.getBoundingClientRect().top + scrollY - margin;
-      var cx = left + (right - left) * clamp(m.top / maxScroll, 0, 1) + BODY_L / 2;
-      m.tick.setAttribute('x1', cx); m.tick.setAttribute('x2', cx);
+      var cx = m.cx = left + (right - left) * clamp(m.top / maxScroll, 0, 1) + BODY_L / 2;
+      m.tick.setAttribute('transform', 'translate(' + cx.toFixed(1) + ' ' + GROUND + ')');
     });
     laidOut = performance.now();
   }
@@ -122,9 +148,11 @@
   }
 
   // ---- State
-  var x = 0, phase = 0, amp = 0, speed = 0, facing = 1, hipH = STAND;
+  var x = 0, phase = 0, amp = 0, speed = 0, facing = 1, yaw = 0, hipH = STAND;   // yaw: 0 facing right, PI facing left
   var gaitWant = 1, gait = 1;                                      // 0 walk, 1 trot, 2 bound (blended)
   var hopStart = null, hopY = 0, crouched = false, idleSince = 0, last = 0, running = false, idleTimer = null;
+  var held = false, liftY = 0, fallV = 0, air = 0;                 // picked up by the pointer: height above ground, fall speed, flail clock
+  var look = 0, lookWant = 0, pointer = null;                      // body tilt toward the cursor (degrees), last pointer position
 
   function gaitNow() {
     var i = Math.min(1, Math.floor(gait)), t = gait - i, a = GAITS[i], b = GAITS[i + 1];
@@ -134,25 +162,43 @@
 
   function render(g) {
     var bob = g.bob * amp * (0.5 - 0.5 * Math.cos(phase * 4 * Math.PI));
-    var pitch = -g.pitch * amp * Math.cos((phase - 0.17) * 2 * Math.PI);         // degrees, + is nose down
-    var cx = BODY_L / 2, cy = GROUND - hipH - bob - hopY;
-    var rad = pitch * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad);
+    var cx = BODY_L / 2;
+    // Turning: the robot rotates about its vertical axis. `turn` is how much of its
+    // side we see (1 facing right, 0 head-on, -1 facing left); `depth` pushes the
+    // near and far legs apart as it comes head-on.
+    var turn = Math.cos(yaw), depth = Math.sin(yaw);
+    function screen(lx, z) { return cx + (lx - cx) * turn + z * depth; }         // robot-local x and depth -> x as drawn
+    function world(lx) { return x + screen(lx, 0); }                             // robot-local x -> track x
+    var inAir = clamp(liftY / 8, 0, 1);                                          // 0 on the ground, 1 once lifted clear
+    var hFront = terrainSmooth(world(cx + HIP_X)) * (1 - inAir), hHind = terrainSmooth(world(cx - HIP_X)) * (1 - inAir);
+    var pitch = -g.pitch * amp * Math.cos((phase - 0.17) * 2 * Math.PI)          // gait rocking; degrees, + is nose down
+      - Math.atan2(hFront - hHind, 2 * HIP_X) * 180 / Math.PI                    // tilt to follow the terrain
+      + look + inAir * 7 * Math.sin(air * 0.7);                                  // look at the cursor; wobble while held
+    var cy = GROUND - hipH - bob - hopY - liftY - (hFront + hHind) / 2;
+    var rad = pitch * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad) * Math.abs(turn);
     var stride = g.cycle * g.duty * amp, lift = g.lift * amp;
     legs.forEach(function (l) {
       var off = (l.front ? 1 : -1) * HIP_X;
       var hx = cx + off * cos + l.dx, hy = cy + off * sin;
       var f = foot(phase + g.off[l.slot], g.duty, stride, lift);
-      var fx = cx + off + l.dx + f[0], fy = GROUND - FOOT_R + f[1] - hopY * 0.8;
-      var k = knee(hx, hy, fx, fy);
-      l.thigh.setAttribute('x1', hx.toFixed(2)); l.thigh.setAttribute('y1', hy.toFixed(2));
-      l.thigh.setAttribute('x2', k[0].toFixed(2)); l.thigh.setAttribute('y2', k[1].toFixed(2));
-      l.shank.setAttribute('x1', k[0].toFixed(2)); l.shank.setAttribute('y1', k[1].toFixed(2));
-      l.shank.setAttribute('x2', fx.toFixed(2)); l.shank.setAttribute('y2', fy.toFixed(2));
-      l.foot.setAttribute('cx', fx.toFixed(2)); l.foot.setAttribute('cy', fy.toFixed(2));
+      var fx = cx + off + l.dx + f[0];
+      var fy = GROUND - FOOT_R - terrain(world(fx)) + f[1] - hopY * 0.8;         // feet land on top of rocks
+      if (inAir > 0) {                                                           // dangling, paddling legs while held
+        fx = mix(fx, hx - 1 + 4 * Math.sin(air + l.slot * 1.6), inAir);
+        fy = mix(fy, hy + 16 + 1.5 * Math.cos(air * 1.3 + l.slot), inAir);
+      }
+      var k = knee(hx, hy, fx, fy);                                              // solved side-on, then placed for the current turn
+      var sx = screen(hx, l.z).toFixed(2), kx = screen(k[0], l.z).toFixed(2), tx = screen(fx, l.z).toFixed(2);
+      l.thigh.setAttribute('x1', sx); l.thigh.setAttribute('y1', hy.toFixed(2));
+      l.thigh.setAttribute('x2', kx); l.thigh.setAttribute('y2', k[1].toFixed(2));
+      l.shank.setAttribute('x1', kx); l.shank.setAttribute('y1', k[1].toFixed(2));
+      l.shank.setAttribute('x2', tx); l.shank.setAttribute('y2', fy.toFixed(2));
+      l.foot.setAttribute('cx', tx); l.foot.setAttribute('cy', fy.toFixed(2));
+      if (l.cap) { l.cap.setAttribute('cx', sx); l.cap.setAttribute('cy', hy.toFixed(2)); }
     });
-    var t = 'translate(' + cx + ' ' + cy.toFixed(2) + ') rotate(' + pitch.toFixed(2) + ')';
-    body.setAttribute('transform', t); caps.setAttribute('transform', t);
-    bot.setAttribute('transform', 'translate(' + x.toFixed(2) + ' 0)' + (facing < 0 ? ' translate(' + BODY_L + ' 0) scale(-1 1)' : ''));
+    var width = (turn < 0 ? -1 : 1) * Math.max(Math.abs(turn), 0.24);            // the body never gets thinner than its real width
+    body.setAttribute('transform', 'translate(' + cx + ' ' + cy.toFixed(2) + ') rotate(' + (pitch * turn).toFixed(2) + ') scale(' + width.toFixed(3) + ' 1)');
+    bot.setAttribute('transform', 'translate(' + x.toFixed(2) + ' 0)');
     trail.setAttribute('x1', left);
     trail.setAttribute('x2', Math.max(left, x + BODY_L / 2).toFixed(1));
   }
@@ -160,7 +206,9 @@
   function tick(now) {
     var dt = clamp((now - last) / 16.67, 0, 3); last = now;      // frame time in 60 fps units; never negative
     var gap = goal() - x, v;
+    var airborne = held || liftY > 0;
     if (reduce) { v = 0; x += gap; }                               // reduced motion: move without animating
+    else if (airborne) v = 0;                                      // being carried or falling: no walking
     else {
       v = clamp(gap * 0.07, -MAX_SPEED * scale, MAX_SPEED * scale);
       if (Math.abs(gap) < 0.4) v = gap;
@@ -189,8 +237,33 @@
       var ht = (now - hopStart) / 520;
       if (ht >= 1) { hopStart = null; hopY = 0; } else hopY = 13 * 4 * ht * (1 - ht);
     }
+
+    // Picked up: legs paddle. Let go: fall, then squash on landing.
+    if (airborne) air += 0.28 * dt;
+    if (!held && liftY > 0) {
+      fallV += 0.7 * dt; liftY -= fallV * dt;
+      if (liftY <= 0) { liftY = 0; hipH -= Math.min(7, fallV * 1.1); fallV = 0; idleSince = now; }
+    }
+
+    // Standing still: turn and tilt toward a nearby cursor
+    lookWant = 0;
+    if (pointer && !reduce && !airborne && !moving) {
+      var n = nav.getBoundingClientRect();
+      var dx = pointer.x - (n.left + x + BODY_L / 2), dy = pointer.y - (n.bottom - hipH - 2);
+      if (Math.hypot(dx, dy) < 240) {
+        if (Math.abs(dx) > BODY_L / 2 + 6) facing = dx > 0 ? 1 : -1;
+        lookWant = clamp(Math.atan2(dy, Math.max(Math.abs(dx), 20)) * 180 / Math.PI * 0.5, -10, 10);
+      }
+    }
+    look += (lookWant - look) * 0.15 * dt;
+
+    // Turn around by rotating, not by flipping
+    var yawWant = facing > 0 ? 0 : Math.PI;
+    yaw = reduce ? yawWant : yaw + clamp(yawWant - yaw, -0.17 * dt, 0.17 * dt);
+    if (Math.abs(yawWant - yaw) < 0.001) yaw = yawWant;
+
     render(g);
-    if (moving || amp > 0.01 || hopStart !== null || Math.abs(wantH - hipH) > 0.05) requestAnimationFrame(tick);
+    if (moving || airborne || amp > 0.01 || hopStart !== null || Math.abs(wantH - hipH) > 0.05 || Math.abs(lookWant - look) > 0.05 || yaw !== yawWant) requestAnimationFrame(tick);
     else {
       amp = 0; hipH = wantH; render(g); running = false;
       clearTimeout(idleTimer);
@@ -203,11 +276,43 @@
     if (!running) { running = true; last = performance.now(); requestAnimationFrame(tick); }
   }
 
-  bot.addEventListener('click', function () {
-    if (reduce || hopStart !== null) return;
-    hopStart = performance.now(); idleSince = hopStart; crouched = false;
+  // Pointer: click to hop, drag to pick the robot up, let go to drop it
+  var down = null;
+  bot.addEventListener('pointerdown', function (e) {
+    if (reduce) return;
+    down = { x: e.clientX, y: e.clientY, grab: e.clientX - nav.getBoundingClientRect().left - x };
+    try { bot.setPointerCapture(e.pointerId); } catch (err) {}
+    e.preventDefault();
+  });
+  bot.addEventListener('pointermove', function (e) {
+    if (!down) return;
+    if (!held && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) { held = true; crouched = false; }
+    if (!held) return;
+    var n = nav.getBoundingClientRect(), nx = clamp(e.clientX - n.left - down.grab, -10, n.width - BODY_L + 10);
+    if (Math.abs(nx - x) > 1) facing = nx > x ? 1 : -1;
+    x = nx;
+    liftY = clamp(n.bottom - e.clientY - hipH, 0, 90);
     wake();
   });
+  function release() {
+    if (!down) return;
+    if (held) { held = false; fallV = 0; }
+    else if (hopStart === null) { hopStart = performance.now(); crouched = false; }   // a plain click: hop
+    down = null; idleSince = performance.now();
+    wake();
+  }
+  bot.addEventListener('pointerup', release);
+  bot.addEventListener('pointercancel', release);
+
+  // Cursor nearby: wake up and look at it
+  addEventListener('pointermove', function (e) {
+    if (reduce || e.pointerType === 'touch') return;
+    pointer = { x: e.clientX, y: e.clientY };
+    var n = nav.getBoundingClientRect();
+    if (Math.hypot(e.clientX - (n.left + x + BODY_L / 2), e.clientY - n.bottom) < 240) { idleSince = performance.now(); crouched = false; wake(); }
+    else if (look !== 0) wake();
+  }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', function () { pointer = null; wake(); });
   addEventListener('scroll', wake, { passive: true });
   addEventListener('resize', function () { layout(); wake(); });
   addEventListener('load', function () { layout(); wake(); });
