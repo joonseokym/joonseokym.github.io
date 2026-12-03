@@ -453,6 +453,8 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 
+  text { font-size: 6px; font-weight: 600; text-anchor: middle; }
+
   // The drawings share this small palette
   .s-ink { stroke: $text; }
   .s-soft { stroke: $muted; }
