@@ -6,7 +6,7 @@ hide_eyebrow: true
 
 <div class="project-grid">
   {% for project in site.data.projects %}
-  <a class="project-card" href="{{ project.url | relative_url }}">
+  <a class="project-card{% if project.anim %} has-media{% endif %}" href="{{ project.url | relative_url }}">
     {% if project.anim %}
     <span class="project-media">{% include card-anim/{{ project.anim }}.html %}</span>
     {% elsif project.image %}

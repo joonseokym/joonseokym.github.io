@@ -107,6 +107,7 @@
       {% if project.anim %}
       <figure class="post-anim">
         <span class="project-media">{% include card-anim/{{ project.anim }}.html %}</span>
+        {% if project.image %}<img class="post-photo" src="{{ project.image | relative_url }}" alt="Photo from the project" />{% endif %}
         {% if project.anim_caption %}<figcaption>{{ project.anim_caption }}</figcaption>{% endif %}
       </figure>
       {% endif %}

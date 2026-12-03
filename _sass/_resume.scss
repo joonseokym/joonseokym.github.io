@@ -467,11 +467,18 @@
   .f-band { fill: $band; }
 }
 
+// Top of a project page: the drawing beside a photo of the real thing
 .post-anim {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
   margin: 0 0 40px;
 
-  .project-media { max-width: 520px; margin: 0 auto; border-radius: 12px; }
-  figcaption { max-width: 520px; margin: 12px auto 0; font-size: 14px; line-height: 1.5; color: $muted; text-align: center; }
+  .project-media, .post-photo { border-radius: 12px; }
+  .post-photo { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; background: $line; }
+  figcaption { grid-column: 1 / -1; font-size: 14px; line-height: 1.5; color: $muted; text-align: center; }
+
+  @include media_mobile { grid-template-columns: 1fr; gap: 10px; }
 }
 
 .project-card {
@@ -517,8 +524,15 @@
     padding: 16px;
 
     .project-image { grid-column: 1; grid-row: 1 / span 2; aspect-ratio: 1 / 1; border-radius: 6px; }
-    .project-media { grid-column: 1; grid-row: 1 / span 2; align-self: start; border-radius: 6px; }
-    &:has(.project-media) { grid-template-columns: 104px minmax(0, 1fr); }   // drawings need more room than photos
+
+    // Cards with a drawing stack it full-width above the text, so the mechanism stays readable
+    &.has-media {
+      display: block;
+
+      .project-media { margin-bottom: 14px; }
+      .project-body { display: flex; }
+      .project-title { margin-top: 4px; }
+    }
     .project-body { display: contents; }
     .project-meta { grid-column: 2; grid-row: 1; font-size: 12.5px; }
     .project-title { grid-column: 2; grid-row: 2; font-size: 16px; margin-top: 4px; }
