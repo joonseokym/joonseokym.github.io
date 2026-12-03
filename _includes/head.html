@@ -22,7 +22,7 @@
     content="{% if page.excerpt %}{{ page.excerpt | strip_html | strip_newlines | truncate: 160 }}{% else %}{{ site.description }}{% endif %}"
   />
 
-  <link rel="stylesheet" href="{{ site.baseurl }}/css/main.css" />
+  <link rel="stylesheet" href="{{ site.baseurl }}/css/main.css?v={{ site.time | date: '%s' }}" />   <!-- the build time keeps browsers from pairing a cached stylesheet with new markup -->
   <link
     rel="canonical"
     href="{{ page.url | replace:'index.html','' | prepend: site.baseurl | prepend: site.url }}"
