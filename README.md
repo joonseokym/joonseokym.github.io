@@ -46,7 +46,7 @@ Built with Jekyll and GitHub Pages, originally based on [jglovier/resume-templat
 
 ## Editing
 
-- **Resume text**: edit the matching file in `_data/`. The intro lives in `_config.yml` (`resume_header_intro`).
+- **Resume text**: edit the matching file in `_data/`. The intro lives in `_config.yml`: `resume_header_lead` is the one-sentence thesis shown large, `resume_header_intro` the paragraphs below it.
 - **New project**: add a post to `_posts/`, put its figures in `assets/images/projects/<slug>/`, add an 800×450 thumbnail to `assets/images/thumbs/`, and add an entry to `_data/projects.yml`.
 - **CV**: replace `assets/cv/Joonseo_Kym_CV.pdf` with the latest export from Overleaf.
 

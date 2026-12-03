@@ -5,10 +5,9 @@
 <body class="theme-{% if site.resume_theme %}{{ site.resume_theme }}{% endif %}">
   <nav class="site-nav no-print">
     <div class="wrapper">
-      <a href="{{ '/' | relative_url }}" class="site-nav-name">{{ site.resume_name }}</a>
       <ul class="site-nav-links">
-        {% if site.resume_section_experience %}<li><a href="#experience">Experience</a></li>{% endif %}
         {% if site.resume_section_projects %}<li><a href="#projects">Projects</a></li>{% endif %}
+        {% if site.resume_section_experience %}<li><a href="#experience">Research</a></li>{% endif %}
         {% if site.resume_section_patents %}<li><a href="#publications">Publications</a></li>{% endif %}
         {% if site.resume_section_recognition %}<li><a href="#awards">Awards</a></li>{% endif %}
       </ul>
@@ -23,6 +22,8 @@
         <div class="hero-text">
           <h1 class="header-name" itemprop="name">{{ site.resume_name }}</h1>
           <p class="header-title" itemprop="jobTitle">{{ site.resume_title }}</p>
+
+          {% if site.resume_header_lead %}<p class="header-lead">{{ site.resume_header_lead }}</p>{% endif %}
 
           <div class="executive-summary" itemprop="description">
             {{ site.resume_header_intro }}
@@ -45,22 +46,33 @@
       </div>
     </header>
 
-    {% if site.resume_section_education %}
-    <section class="content-section" id="education">
+    {% if site.resume_section_projects %}
+    <section class="content-section" id="projects">
       <div class="wrapper">
-        <header class="section-header"><h2>Education</h2></header>
-        {% for education in site.data.education %}
-        <div class="entry" itemscope itemprop="alumniOf" itemtype="http://schema.org/CollegeOrUniversity">
-          <div class="entry-date">{{ education.year | replace: ' &mdash; ', ' – <br>' }}</div>
-          <div>
-            <div class="entry-heading">{% if education.logo %}<img class="entry-logo{% if education.logo_wide %} entry-logo-wide{% endif %}" src="{{ education.logo | relative_url }}" alt="" loading="lazy" />{% endif %}<h3 class="entry-title" itemprop="name">{{ education.uni }}</h3></div>
-            <p class="entry-meta">{{ education.degree }}{% if education.gpa and education.gpa != "" %} · GPA {{ education.gpa }}{% endif %}</p>
-            {% if education.summary and education.summary != "" %}
-            <div class="entry-body"><p>{{ education.summary }}</p></div>
+        <header class="section-header"><h2>Research projects</h2></header>
+        <div class="project-grid">
+          {% for project in site.data.projects %}
+          <a class="project-card{% if project.anim %} has-media{% endif %}" href="{{ project.url | relative_url }}" itemscope itemtype="http://schema.org/CreativeWork">
+            <meta itemprop="creator" content="{{ site.resume_name }}" />
+            {% assign role_parts = project.role | split: ' • ' %}
+            <div class="project-meta">
+              <span class="project-date">{{ project.duration | replace: ' &mdash; ', ' – <br>' }}</span>
+              {% for part in role_parts %}<span>{{ part }}</span>{% endfor %}
+            </div>
+            {% if project.anim %}
+            <span class="project-media">{% include card-anim/{{ project.anim }}.html %}</span>
+            {% elsif project.image %}
+            <img class="project-image" src="{{ project.image | relative_url }}" alt="" loading="lazy" />
             {% endif %}
-          </div>
+            <div class="project-body">
+              <h3 class="project-title" itemprop="name">{{ project.project }}</h3>
+              {% if project.summary %}<p class="project-summary">{{ project.summary }}</p>{% endif %}
+              <span class="project-link">Read more →</span>
+            </div>
+          </a>
+          {% endfor %}
         </div>
-        {% endfor %}
+        <p class="section-note">Projects and publications before 2021 were authored under the name Joonseo Kim.</p>
       </div>
     </section>
     {% endif %}
@@ -73,39 +85,12 @@
         <div class="entry" itemscope itemprop="worksFor" itemtype="http://schema.org/Organization">
           <div class="entry-date">{{ job.duration | replace: ' &mdash; ', ' – <br>' }}</div>
           <div>
-            <div class="entry-heading">{% if job.logo %}<img class="entry-logo{% if job.logo_wide %} entry-logo-wide{% endif %}" src="{{ job.logo | relative_url }}" alt="" loading="lazy" />{% endif %}<h3 class="entry-title" itemprop="name">{{ job.company }}</h3></div>
+            <div class="entry-heading"><h3 class="entry-title" itemprop="name">{{ job.company }}</h3></div>
             <p class="entry-meta">{{ job.position }}</p>
             <div class="entry-body">{{ job.summary }}</div>
           </div>
         </div>
         {% endfor %}
-      </div>
-    </section>
-    {% endif %}
-
-    {% if site.resume_section_projects %}
-    <section class="content-section band" id="projects">
-      <div class="wrapper">
-        <header class="section-header"><h2>Research projects</h2></header>
-        <div class="project-grid">
-          {% for project in site.data.projects %}
-          <a class="project-card{% if project.anim %} has-media{% endif %}" href="{{ project.url | relative_url }}" itemscope itemtype="http://schema.org/CreativeWork">
-            <meta itemprop="creator" content="{{ site.resume_name }}" />
-            {% if project.anim %}
-            <span class="project-media">{% include card-anim/{{ project.anim }}.html %}</span>
-            {% elsif project.image %}
-            <img class="project-image" src="{{ project.image | relative_url }}" alt="" loading="lazy" />
-            {% endif %}
-            <div class="project-body">
-              <div class="project-meta">{{ project.duration | replace: '&mdash;', '–' }} · {{ project.role | replace: ' • ', ' · ' }}</div>
-              <h3 class="project-title" itemprop="name">{{ project.project }}</h3>
-              {% if project.summary %}<p class="project-summary">{{ project.summary }}</p>{% endif %}
-              <span class="project-link">Read more →</span>
-            </div>
-          </a>
-          {% endfor %}
-        </div>
-        <p class="section-note">Projects and publications before 2021 were authored under the name Joonseo Kim.</p>
       </div>
     </section>
     {% endif %}
@@ -157,6 +142,23 @@
     </section>
     {% endif %}
 
+    {% if site.resume_section_education %}
+    <section class="content-section" id="education">
+      <div class="wrapper">
+        <header class="section-header"><h2>Education</h2></header>
+        {% for education in site.data.education %}
+        <div class="entry" itemscope itemprop="alumniOf" itemtype="http://schema.org/CollegeOrUniversity">
+          <div class="entry-date">{{ education.year | replace: ' &mdash; ', ' – <br>' }}</div>
+          <div>
+            <div class="entry-heading"><h3 class="entry-title" itemprop="name">{{ education.uni }}</h3></div>
+            <p class="entry-meta">{{ education.degree }}{% if education.gpa and education.gpa != "" %} · GPA {{ education.gpa }}{% endif %}</p>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
     {% if site.resume_section_military %}
     <section class="content-section" id="military">
       <div class="wrapper">
@@ -183,7 +185,7 @@
         <div class="entry" itemscope itemprop="memberOf" itemtype="http://schema.org/Organization">
           <div class="entry-date">{{ association.year | replace: ' &mdash; ', ' – <br>' }}</div>
           <div>
-            <div class="entry-heading">{% if association.logo %}<img class="entry-logo{% if association.logo_wide %} entry-logo-wide{% endif %}" src="{{ association.logo | relative_url }}" alt="" loading="lazy" />{% endif %}<h3 class="entry-title" itemprop="name">{{ association.organization }}</h3></div>
+            <div class="entry-heading"><h3 class="entry-title" itemprop="name">{{ association.organization }}</h3></div>
             <p class="entry-meta">{{ association.role }}</p>
             <div class="entry-body">{{ association.summary }}</div>
           </div>

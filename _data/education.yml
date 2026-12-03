@@ -5,6 +5,7 @@
   logo: "/assets/images/logos/kaist.png"
   year: Expected Aug 2029
   gpa: "3.77 / 4.30"
+  # Not shown on the site (Education is kept short there); the CV lists it.
   summary: "Relevant Coursework: Introduction to Robotics Engineering, System Modeling and Control, Mechatronics System Design, Mechanical Vibrations, Data Structures, Solid Mechanics, Dynamics, Signals and Systems, Circuit Theory"
 
 - degree: National School for Gifted Students

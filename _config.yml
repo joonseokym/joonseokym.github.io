@@ -1,7 +1,7 @@
 # ---------------------------------------------------------------
 # Site
 # ---------------------------------------------------------------
-title: "Joonseo Kym's Resume"
+title: "Joonseo Kym"
 description: "Mechanical & Electrical Engineering at KAIST. Robotic hardware, mechanism design, and wearable sensing."
 url: "https://joonseokym.com"
 baseurl: ""
@@ -35,9 +35,10 @@ resume_contact_address: "Daejeon, South Korea"   # schema.org metadata only
 resume_cv_url: "/assets/cv/Joonseo_Kym_CV.pdf"
 resume_looking_for_work: "yes"                     # "yes" shows the Contact me button
 
+# One-sentence thesis shown large under the name; the paragraphs below follow it in body size.
+resume_header_lead: "I build robotic hardware end to end, from mechanism design and fabrication to sensing, data acquisition, and control."
+
 resume_header_intro: "<p>
-  I build robotic hardware end to end, from mechanism design and fabrication to sensing, data acquisition, and control.
-  </p><p>
   I started with mechanisms, including a <a href='/2021/04/01/twisted-string-cpm.html'>wearable twisted-string actuator</a> that became a <a href='https://patents.google.com/patent/KR102635233B1/en' target='_blank' rel='noopener'>registered patent</a> and won a Fourth Award at Regeneron ISEF. At KAIST's Exoskeleton Lab I moved into wearable sensing, and I now lead a <a href='/2024/12/02/pmmg-sensor.html'>first-author study on pMMG sensor placement</a> for knee extension torque analysis.
   </p><p>
   I recently joined KAIST's <a href='https://railab.kaist.ac.kr/' target='_blank' rel='noopener'>Robotics and Artificial Intelligence Lab</a> (Prof. Jemin Hwangbo), which designs and builds its own robots such as RAIBO, as an undergraduate researcher. I'm studying reinforcement learning and starting to train locomotion controllers for legged robots in simulation.
