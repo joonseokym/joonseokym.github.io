@@ -91,10 +91,14 @@
 
   // ---- Track layout: content edges, and where each section sits along it
   var left = 0, right = 0, maxScroll = 1, laidOut = 0, scale = 1;
+  // Marks come from the nav's section links; on pages without them (project
+  // posts), from the numbered headings in the article.
   var marks = [].map.call(nav.querySelectorAll('.site-nav-links a[href^="#"]'), function (link) {
     var target = document.getElementById(link.getAttribute('href').slice(1));
-    return target ? { link: link, target: target, cx: 0, tick: el('g', { 'class': 'rock' }, ticks) } : null;
+    return target ? { link: link, target: target } : null;
   }).filter(Boolean);
+  if (!marks.length) marks = [].map.call(document.querySelectorAll('.post-content h4'), function (h) { return { link: null, target: h }; });
+  marks.forEach(function (m) { m.cx = 0; m.on = true; m.tick = el('g', { 'class': 'rock' }, ticks); });
 
   // Terrain: each section mark is a rock the robot climbs over. A rock is its
   // top outline as [x from the centre, height] points, plus crease lines
@@ -112,6 +116,7 @@
   function terrain(wx) {
     var h = 0;
     for (var i = 0; i < marks.length; i++) {
+      if (!marks[i].on) continue;
       var top = marks[i].rock.top, d = wx - marks[i].cx;
       if (d <= top[0][0] || d >= top[top.length - 1][0]) continue;
       for (var k = 1; k < top.length; k++) {
@@ -128,10 +133,14 @@
     right = r.right - n.left - parseFloat(cs.paddingRight) - BODY_L;
     scale = clamp((right - left) / 700, 0.45, 1);                  // short tracks (phones) switch gait at lower speeds
     maxScroll = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+    var prev = -Infinity;
     marks.forEach(function (m) {
-      var margin = parseFloat(getComputedStyle(m.target).scrollMarginTop) || 0;
+      var margin = parseFloat(getComputedStyle(m.target).scrollMarginTop) || nav.offsetHeight + 16;
       m.top = m.target.getBoundingClientRect().top + scrollY - margin;
       var cx = m.cx = left + (right - left) * clamp(m.top / maxScroll, 0, 1) + BODY_L / 2;
+      m.on = cx - prev >= 30;                                      // skip a rock that would overlap the one before it
+      if (m.on) prev = cx;
+      m.tick.style.display = m.on ? '' : 'none';
       m.tick.setAttribute('transform', 'translate(' + cx.toFixed(1) + ' ' + GROUND + ')');
     });
     laidOut = performance.now();
@@ -144,7 +153,7 @@
       m.tick.classList.toggle('is-passed', passed);
       if (passed) current = m;
     });
-    marks.forEach(function (m) { m.link.classList.toggle('is-active', m === current); });
+    marks.forEach(function (m) { if (m.link) m.link.classList.toggle('is-active', m === current); });
   }
 
   // ---- State

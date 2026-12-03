@@ -3,17 +3,8 @@
   {% include head.html %}
 
   <style>
-    .post-nav {
-      border-bottom: 1px solid var(--line);
-      font-size: 14px;
-    }
-    .post-nav .wrapper {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      height: 52px;
-      max-width: 760px;
-    }
+    /* The bar itself (sticky, background, border, robot track) comes from .site-nav */
+    .post-nav .wrapper { max-width: 760px; }
     .post-nav .site-name { font-weight: 600; color: var(--text); }
     .post-nav .back-link { color: var(--nav-link); }
     .post-nav .back-link:hover { color: var(--accent); }
@@ -99,7 +90,7 @@
   </style>
 
   <body>
-    <nav class="post-nav">
+    <nav class="site-nav post-nav no-print">
       <div class="wrapper">
         <a href="{{ '/' | relative_url }}" class="site-name">{{ site.resume_name }}</a>
         <a href="{{ '/' | relative_url }}#projects" class="back-link">← All projects</a>
@@ -118,5 +109,7 @@
     <footer class="post-footer">
       <a href="{{ '/' | relative_url }}" class="btn btn-secondary">← Back to resume</a>
     </footer>
+
+    {% unless page.no_walker %}{% include nav-walker.html %}{% endunless %}
   </body>
 </html>
