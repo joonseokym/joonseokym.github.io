@@ -310,6 +310,14 @@
         modal.style.display = "none";
       }
     }
+
+    // Close modal with the Escape key
+    document.addEventListener('keydown', function(event) {
+      var modal = document.getElementById('contact-modal');
+      if (event.key === 'Escape' && modal.style.display !== 'none') {
+        modal.style.display = "none";
+      }
+    });
   </script>
 </body>
 

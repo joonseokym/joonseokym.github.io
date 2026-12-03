@@ -90,6 +90,7 @@
     margin-top: 20px;
 
     p { margin: 0; }
+    p + p { margin-top: 1.75em; } // same gap the old <br><br> gave
 
     a {
       color: $text;
@@ -105,7 +106,7 @@
   .avatar {
     width: 168px;
     height: auto;
-    border-radius: 0;
+    border-radius: 12px;
     flex-shrink: 0;
   }
 

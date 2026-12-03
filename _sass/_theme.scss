@@ -50,3 +50,13 @@
 @media print {
   :root { @include theme-light; }
 }
+
+// Photos and figures with white backgrounds glare on a dark page,
+// so dim them slightly. Logos keep their own light tile instead.
+@media screen and (prefers-color-scheme: dark) {
+  .hero .avatar,
+  .project-card .project-image,
+  .post-content img {
+    filter: brightness(0.86);
+  }
+}

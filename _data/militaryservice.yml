@@ -3,4 +3,4 @@
 - company: Gwacheon Family Center
   position: Social Service Personnel (Supplementary Military Service)
   duration: Feb 2025 &mdash; Nov 2026
-  summary: <ul class="resume-item-list"><li>Developed a Python-based automated transportation cost calculator with a custom GUI, integrating the Kakao Address API to streamline complex reimbursements, reducing manual administrative workload by 95% and improving data accuracy.</li><li>Completed mandatory supplementary military service by providing educational mentorship to children from multicultural families and supporting community engagement initiatives.</li><li>Managed official document processing and assisted in daily operational activities for efficient center management.</li></ul>
+  summary: <ul class="resume-item-list"><li>Built a Python GUI tool that calculates transportation reimbursements with the Kakao Address API, cutting manual work by 95% and improving accuracy.</li><li>Mentored children from multicultural families and supported community engagement programs.</li><li>Handled official documents and daily center operations.</li></ul>
