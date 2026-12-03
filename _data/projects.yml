@@ -15,6 +15,7 @@
   duration: Mar 2020 &mdash; Apr 2021
   url: "/2021/04/01/twisted-string-cpm.html"
   image: "/assets/images/thumbs/twisted-string-cpm.jpg"
+  anim: twisted-string   # mechanism animation shown over the thumbnail (see _includes/card-anim/)
   summary: "Wearable CPM actuator with a 2-stage pulley and over 60N of output. ISEF Fourth Award and registered patent."
   description: <ul class="resume-item-list"><li>Developed a wearable, circular twisted string continuous passive motion (CPM) actuator to significantly reduce the volume and weight of traditional elbow rehabilitation devices.</li><li>Engineered a 2-stage pulley system within the circular mechanism, which quadrupled the range of motion and speed to achieve a 10.6 cm operational range sufficient for rehabilitation.</li><li>Established and experimentally validated a mathematical model to predict string displacement and output force based on the number of twists.</li><li>Demonstrated through load testing with linear potentiometers that the actuator generates over 60N of force, surpassing the 32.6N benchmark required to move an adult male forearm at a constant velocity.</li><li>Achieved up to a 15-fold increase in output force relative to motor torque, confirming the system's mechanical stability and efficiency for high-load rehabilitation tasks.</li></ul>
 
