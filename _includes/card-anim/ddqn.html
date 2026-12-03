@@ -1,36 +1,65 @@
-<!-- CartPole being learned: the pole swings wildly at first and steadies as the score curve
-     climbs past the success threshold (dashed line). -->
+<!-- Default versus tuned DDQN on CartPole. The plot is the mean score against episodes (0-1000) with
+     the success threshold (195) dashed. The tuned agent crosses it after about 152 episodes on average,
+     the default one after about 550; those two numbers are from the report, the curve shapes are schematic.
+     Below, each agent's pole steadies once its curve reaches the threshold. -->
 <svg class="project-anim" data-anim="ddqn" viewBox="0 0 160 100" aria-hidden="true">
-  <path class="s-faint" stroke-width="1" d="M34 6V36H128" />
-  <line class="s-soft" stroke-width="1" stroke-dasharray="3 3" x1="34" y1="13" x2="128" y2="13" />
-  <path class="curve s-accent" stroke-width="1.8" />
-  <line class="s-faint" stroke-width="1.6" x1="22" y1="88" x2="138" y2="88" />
-  <g class="cart">
-    <line class="pole s-ink" stroke-width="3" x1="0" y1="-12" x2="0" y2="-40" />
-    <rect class="f-paper s-ink" stroke-width="1.6" x="-12" y="-12" width="24" height="9" rx="2" />
-    <circle class="f-ink" cx="-7" cy="-2.6" r="2.6" /><circle class="f-ink" cx="7" cy="-2.6" r="2.6" />
-    <circle class="f-accent" cx="0" cy="-12" r="2" />
+  <path class="s-faint" stroke-width="1" d="M34 5V38H150" />
+  <line class="s-soft" stroke-width="1" stroke-dasharray="3 3" x1="34" y1="8.8" x2="150" y2="8.8" />
+  <path class="s-faint" stroke-width="1" d="M51.3 38V41M96.7 38V41" />
+  <text class="f-accent" x="51.3" y="47.5">152</text><text class="f-soft" x="96.7" y="47.5">550</text>
+  <path class="curve-default s-soft" stroke-width="1.6" />
+  <path class="curve-tuned s-accent" stroke-width="1.9" />
+  <circle class="pass-default f-soft" cx="96.7" cy="8.8" r="2.3" /><circle class="pass-tuned f-accent" cx="51.3" cy="8.8" r="2.3" />
+  <line class="s-faint" stroke-width="1.4" x1="22" y1="86" x2="138" y2="86" />
+  <g class="cart-default">
+    <line class="pole s-soft" stroke-width="2.8" x1="0" y1="-11" x2="0" y2="-33" />
+    <rect class="f-paper s-soft" stroke-width="1.5" x="-10" y="-11" width="20" height="8" rx="2" />
+    <circle class="f-soft" cx="-6" cy="-2.4" r="2.4" /><circle class="f-soft" cx="6" cy="-2.4" r="2.4" />
   </g>
+  <g class="cart-tuned">
+    <line class="pole s-ink" stroke-width="2.8" x1="0" y1="-11" x2="0" y2="-33" />
+    <rect class="f-paper s-ink" stroke-width="1.5" x="-10" y="-11" width="20" height="8" rx="2" />
+    <circle class="f-ink" cx="-6" cy="-2.4" r="2.4" /><circle class="f-ink" cx="6" cy="-2.4" r="2.4" />
+    <circle class="f-accent" cx="0" cy="-11" r="1.9" />
+  </g>
+  <text class="f-soft" x="52" y="96">default</text><text class="f-accent" x="110" y="96">tuned</text>
 </svg>
 <script>
-(window.cardAnims = window.cardAnims || {}).ddqn = { poster: 0.7, period: 7000, init: function (svg) {
-  var cart = svg.querySelector('.cart'), pole = svg.querySelector('.pole'), curve = svg.querySelector('.curve');
-  function score(q) {                      // noisy early, then settles above the threshold
-    var s = 1 / (1 + Math.exp(-13 * (q - 0.38)));
-    return s + (1 - s) * (0.1 + 0.09 * Math.sin(43 * q) + 0.06 * Math.sin(97 * q));
-  }
-  return function (p) {
-    var t = Math.min(1, Math.max(0, (p - 0.08) / 0.6)), wild = 1 - t * t * (3 - 2 * t);
-    var x = 80 + (4 + 24 * wild) * Math.sin(2 * Math.PI * 3 * p);
-    var lean = (2.5 + 24 * wild) * Math.sin(2 * Math.PI * 5 * p);
-    cart.setAttribute('transform', 'translate(' + x.toFixed(1) + ' 88)');
-    pole.setAttribute('transform', 'rotate(' + lean.toFixed(1) + ' 0 -12)');
-    var d = '', steps = Math.max(1, Math.round(90 * p));
-    for (var i = 0; i <= steps; i++) {
-      var q = p * i / steps;
-      d += (i ? 'L' : 'M') + (36 + 90 * q).toFixed(1) + ' ' + (34 - 24 * score(q)).toFixed(1);
+(window.cardAnims = window.cardAnims || {}).ddqn = { poster: 0.5, period: 9000, init: function (svg) {
+  var X0 = 34, PER_EP = 116 / 1000, Y0 = 38, PER_SCORE = 30 / 200;
+  var GOAL = 195, FIRST = 100;                       // the mean needs 100 episodes before it exists
+  var PASS = { tuned: 152, def: 550 };
+  function wander(e) { return 138 + 18 * Math.sin((e - 180) / 35) - 14 * Math.sin((e - 180) / 80); }
+  var score = {
+    tuned: function (e) { return 110 + (GOAL - 110) * Math.pow((e - FIRST) / (PASS.tuned - FIRST), 0.7); },
+    def: function (e) {
+      var t;
+      if (e < 180) { t = (e - FIRST) / 80; return 75 + (wander(180) - 75) * t * (2 - t); }
+      if (e < 490) return wander(e);
+      t = (e - 490) / (PASS.def - 490); return wander(490) + (GOAL - wander(490)) * t * t;
     }
-    curve.setAttribute('d', d);
+  };
+  var els = {
+    tuned: { curve: svg.querySelector('.curve-tuned'), pass: svg.querySelector('.pass-tuned'), cart: svg.querySelector('.cart-tuned'), x: 110, beat: 4 },
+    def: { curve: svg.querySelector('.curve-default'), pass: svg.querySelector('.pass-default'), cart: svg.querySelector('.cart-default'), x: 52, beat: 3 }
+  };
+
+  return function (p) {
+    var episode = Math.min(1, p / 0.88) * 640;
+    ['tuned', 'def'].forEach(function (k) {
+      var el = els[k], end = Math.min(episode, PASS[k]), d = '';
+      for (var e = FIRST; e <= end; e += 5) d += (d ? 'L' : 'M') + (X0 + e * PER_EP).toFixed(1) + ' ' + (Y0 - score[k](e) * PER_SCORE).toFixed(1);
+      if (end > FIRST) d += 'L' + (X0 + end * PER_EP).toFixed(1) + ' ' + (Y0 - score[k](end) * PER_SCORE).toFixed(1);
+      el.curve.setAttribute('d', d);
+      el.pass.setAttribute('opacity', episode >= PASS[k] ? 1 : 0);
+
+      // How unsteady the pole still is: fully wild before any score, calm once the threshold is reached
+      var wild = episode < FIRST ? 1 : Math.min(1, Math.max(0, (GOAL - score[k](end)) / 125));
+      var sway = (1.5 + 9 * wild) * Math.sin(2 * Math.PI * el.beat * p);
+      var lean = (2 + 24 * wild) * Math.sin(2 * Math.PI * (el.beat + 3) * p);
+      el.cart.setAttribute('transform', 'translate(' + (el.x + sway).toFixed(1) + ' 86)');
+      el.cart.querySelector('.pole').setAttribute('transform', 'rotate(' + lean.toFixed(1) + ' 0 -11)');
+    });
   };
 } };
 </script>
