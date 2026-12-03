@@ -93,6 +93,9 @@
     .fig-img.fig-cover { height: 250px; object-fit: cover; }
     .fig-tiles .fig-img { height: 200px; object-fit: cover; }
     .fig-video { border-radius: 8px; }
+    /* Videos of different shapes side by side: widths follow the aspect ratios, so the heights match */
+    .fig-row .fig-video.is-portrait { flex: 9 1 0; aspect-ratio: 9 / 16; }
+    .fig-row .fig-video.is-square { flex: 16 1 0; aspect-ratio: 1; }
     .post-content .fig-caption {
       max-width: 560px;
       margin: 12px auto 32px;
@@ -135,6 +138,8 @@
       .fig-row { flex-direction: column; }
       .fig-row > * { flex: none; width: 100%; }
       .fig-row .fig-img { height: auto; }
+      .fig-row .fig-video.is-portrait, .fig-row .fig-video.is-square { flex: none; }
+      .fig-row .fig-video.is-portrait { width: 62%; align-self: center; }
       .post-content .fig-caption { margin-bottom: 28px; }
     }
   </style>

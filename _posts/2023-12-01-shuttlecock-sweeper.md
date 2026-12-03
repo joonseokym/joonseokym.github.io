@@ -54,11 +54,11 @@ Developed an Arduino-controlled sorting module utilizing 16 IR light sensors to 
 Conducted extensive A/B testing, focus group interviews, and competitive analysis against existing commercial products, demonstrating superior cost-effectiveness and user convenience.
 
 <div class="fig-row">
-  <video controls class="fig-video">
+  <video controls class="fig-video is-portrait">
     <source src="{{ '/assets/videos/shuttlecock-sweeper/sweep-test-1.mp4' | relative_url }}" type="video/mp4">
     Your browser does not support the video tag.
   </video>
-  <video controls class="fig-video">
+  <video controls class="fig-video is-square">
     <source src="{{ '/assets/videos/shuttlecock-sweeper/sweep-test-2.mp4' | relative_url }}" type="video/mp4">
     Your browser does not support the video tag.
   </video>
