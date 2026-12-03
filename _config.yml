@@ -30,7 +30,7 @@ exclude:          # repo-only files that should not be published
 # ---------------------------------------------------------------
 resume_name: "Joonseo Kym"
 resume_title: "Undergraduate in Mechanical & Electrical Engineering, KAIST"
-resume_avatar: "true"
+resume_avatar: "false"                             # "true" shows the photo beside the intro
 resume_contact_address: "Daejeon, South Korea"   # schema.org metadata only
 resume_cv_url: "/assets/cv/Joonseo_Kym_CV.pdf"
 resume_looking_for_work: "yes"                     # "yes" shows the Contact me button

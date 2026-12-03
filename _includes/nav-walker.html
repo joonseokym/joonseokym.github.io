@@ -10,7 +10,11 @@
   line, and the robot stands on the rock of the section you are reading.
   Between rocks it either walks (down, across and up, following your
   scrolling) or leaps from one to the next, picked at random each time it
-  settles. Clicking a rock works like clicking its link. Project pages get
+  settles. Clicking a rock works like clicking its link. Left of the rocks
+  stands a small bust of the site's owner: the robot starts out perched on
+  its head, leaps off when you scroll, and leaps back up when you return to
+  the top. Clicking the bust goes home (to the top, on the home page).
+  Project pages get
   their links from the numbered headings of the article ("2. Mechanism &
   Design" becomes "2 Mechanism"). Styles are in _sass/_resume.scss.
 -->
@@ -122,6 +126,28 @@
   }).filter(Boolean);
   var labeled = marks.length > 0;                                  // without rocks the robot just tracks progress along a line
   if (labeled) { nav.classList.add('has-rocks'); trail.style.display = 'none'; }
+
+  // The bust: a home link standing left of the first rock, under the drawing so the robot shows in front of it
+  var BUST_H = 104, BUST_W = BUST_H * 116 / 184, BUST_TOP = 96.8;    // drawn size, and how high its head is where the feet rest
+  var bust = null, bustCx = 0;
+  if (labeled) {
+    bust = document.createElement('a');
+    bust.className = 'nav-bust';
+    bust.href = "{{ '/' | relative_url }}";
+    bust.title = 'Home';
+    bust.setAttribute('aria-label', 'Home');
+    var bustImg = document.createElement('img');
+    bustImg.src = "{{ '/assets/images/bust-line.png' | relative_url }}";
+    bustImg.alt = '';
+    bustImg.height = BUST_H;
+    bust.appendChild(bustImg);
+    nav.insertBefore(bust, svg);
+    bust.addEventListener('click', function (e) {                  // already home: just go back to the top
+      if (location.pathname !== bust.pathname) return;
+      e.preventDefault();
+      scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+    });
+  }
   marks.forEach(function (m) {
     m.cx = 0;
     m.tick = el('g', { 'class': 'rock' }, ticks);
@@ -179,20 +205,26 @@
       m.cx = lr.left - n.left + lr.width / 2;
       m.tick.setAttribute('transform', 'translate(' + m.cx.toFixed(1) + ' ' + GROUND + ')');
     });
+    if (bust) {
+      var bustLeft = Math.max(4, marks[0].cx - marks[0].rock.hw - 14 - BUST_W);
+      bustCx = bustLeft + BUST_W / 2;
+      bust.style.left = bustLeft.toFixed(1) + 'px';
+    }
     laidOut = performance.now();
   }
-  // Where the robot should be for the current scroll position. It waits on
-  // the ground left of the first rock (station -1) and stands on the rock of
-  // the section being read. The crossing to the next rock happens over the
+  // Where the robot should be for the current scroll position. It waits
+  // perched on the bust (station -1) and stands on the rock of the section
+  // being read. It always leaps on and off the bust, which is too tall to climb. The crossing to the next rock happens over the
   // last stretch of scrolling before that section starts.
   //   Walking: it follows the scrolling step by step and lands as the section begins.
   //   Leaping (`jumpy`): it stays put until halfway through that stretch, then leaps.
   var TRAVEL = 480;                                                // px of scrolling spent crossing between rocks
   var jumpy = false, goalIdx = -1, settled = false;
   var leap = null, leapU = 0, wantLeap = false;                    // the leap in flight and how far through it (0..1)
+  var perch = false, tuck = 0;                                     // sitting on the bust; how far the feet are drawn in for it (0..1)
   function station(i) {
     if (i >= 0) return marks[i].cx - BODY_L / 2;
-    return Math.max(2, marks[0].cx - marks[0].rock.hw - BODY_L - 8);
+    return bustCx - BODY_L / 2;
   }
   function stationAt(px) {
     for (var i = -1; i < marks.length; i++) if (Math.abs(station(i) - px) < 3) return i;
@@ -212,7 +244,7 @@
   function goal() {
     if (!labeled) return left + (right - left) * clamp(scrollY / maxScroll, 0, 1);
     var p = progress();
-    if (!jumpy) return p.t > 0 ? mix(station(p.i), station(p.i + 1), p.t * p.t * (3 - 2 * p.t)) : station(p.i);
+    if (!jumpy && p.i >= 0) return p.t > 0 ? mix(station(p.i), station(p.i + 1), p.t * p.t * (3 - 2 * p.t)) : station(p.i);
     if (p.t > 0.55) goalIdx = p.i + 1;
     else if (p.t < 0.45 || (goalIdx !== p.i && goalIdx !== p.i + 1)) goalIdx = p.i;
     return station(goalIdx);
@@ -265,12 +297,14 @@
       leapArc = leap.arc * 4 * leapU * (1 - leapU);
       leapPitch = -10 * Math.sin(2 * Math.PI * leapU);                             // nose up on the way up, down on the way down
     }
+    // Height of the bust under it: all of it while perched, sliding to or from the rocks' level during a leap on or off
+    var bustLift = leap ? BUST_TOP * (leap.b0 ? 1 - leapU : leap.b1 ? leapU : 0) : perch ? BUST_TOP : 0;
     var free = Math.max(inAir, fly);                                             // 1 when the terrain no longer matters
     var hFront = terrainSmooth(world(cx + HIP_X)) * (1 - free), hHind = terrainSmooth(world(cx - HIP_X)) * (1 - free);
     var pitch = -g.pitch * amp * Math.cos((phase - 0.17) * 2 * Math.PI)          // gait rocking; degrees, + is nose down
       - Math.atan2(hFront - hHind, 2 * HIP_X) * 180 / Math.PI                    // tilt to follow the terrain
       + look + fPitch + leapPitch + inAir * 7 * Math.sin(air * 0.7);                                  // look at the cursor; wobble while held
-    var cy = GROUND - hipH - bob - hopY - fHop - fBob - liftY - (hFront + hHind) / 2 - fly * leapBase - leapArc;
+    var cy = GROUND - hipH - bob - hopY - fHop - fBob - liftY - bustLift - (hFront + hHind) / 2 - fly * leapBase - leapArc;
     hit.setAttribute('y', (cy + hipH - GROUND).toFixed(1));                      // the click area rides up with the robot
     var rad = pitch * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad) * Math.abs(turn);
     var stride = g.cycle * g.duty * amp, lift = g.lift * amp;
@@ -278,8 +312,8 @@
       var off = (l.front ? 1 : -1) * HIP_X;
       var hx = cx + off * cos + l.dx, hy = cy + off * sin;
       var f = foot(phase + g.off[l.slot], g.duty, stride, lift);
-      var fx = cx + off + l.dx + f[0];
-      var fy = GROUND - FOOT_R - terrain(world(fx)) + f[1] - (hopY + fHop) * 0.8;   // feet land on top of rocks
+      var fx = cx + off * (1 - 0.4 * tuck) + l.dx + f[0];                         // perched: feet drawn in onto the head
+      var fy = GROUND - FOOT_R - terrain(world(fx)) * (1 - tuck) + f[1] - (hopY + fHop) * 0.8 - bustLift;   // feet land on top of rocks
       if (l.front && fTap) fy -= Math.max(0, l.z > 0 ? fTap : -fTap);
       if (fly > 0) {                                                             // tucked legs mid-leap
         fx = mix(fx, hx + (l.front ? 4 : -5), fly);
@@ -311,22 +345,26 @@
     var airborne = held || liftY > 0;
     if (leap && (airborne || reduce)) leap = null;
     wantLeap = false;
-    var here = labeled && jumpy && !leap && !airborne && !reduce ? stationAt(x) : null;
-    if (reduce) { v = 0; x += gap; }                               // reduced motion: move without animating
+    if (airborne) perch = false;
+    var here = labeled && !leap && !airborne && !reduce ? stationAt(x) : null;
+    var toBust = here === -1 && !perch && Math.abs(gap) <= 3;      // standing by the bust on the ground: hop up onto it
+    if (here !== null && !jumpy && !perch && !toBust && !(here === 0 && goalIdx === -1 && progress().i < 0)) here = null;   // walking: no leap, except on or off the bust
+    if (reduce) { v = 0; x += gap; perch = labeled && stationAt(x) === -1; }   // reduced motion: move without animating
     else if (airborne) v = 0;                                      // being carried or falling: no walking
     else if (leap) {                                               // in flight
       leapU = clamp((now - leap.start) / leap.dur, 0, 1);
       x = mix(leap.from, leap.to, leapU); v = 0; idleSince = now;
-      if (leapU >= 1) { leap = null; hipH -= 4; }                  // landed: a small squash
+      if (leapU >= 1) { perch = !!leap.b1; leap = null; hipH -= 4; }   // landed: a small squash
     }
-    else if (here !== null && Math.abs(gap) > 3) {                 // standing on a rock with somewhere to be: leap to the next one
-      var dir = gap > 0 ? 1 : -1;
+    else if (here !== null && (toBust || Math.abs(gap) > 3)) {     // standing on a station with somewhere to be: leap to the next one
+      var dir = toBust ? 0 : gap > 0 ? 1 : -1;
       v = 0; wantLeap = true; crouched = false; idleSince = now;
-      if (facing !== dir) facing = dir;                            // turn first
-      else if (yaw === (dir > 0 ? 0 : Math.PI)) {
+      if (dir && facing !== dir) facing = dir;                     // turn first
+      else if (yaw === (facing > 0 ? 0 : Math.PI)) {
         var to = station(here + dir), dist = Math.abs(to - x);
-        leap = { from: x, to: to, h0: restHeight(here), h1: restHeight(here + dir), start: now, dur: clamp(300 + dist * 1.8, 380, 640), arc: clamp(6 + dist * 0.06, 10, 15) };
-        leapU = 0;
+        leap = { from: x, to: to, h0: restHeight(here), h1: restHeight(here + dir), b0: perch, b1: here + dir === -1,
+          start: now, dur: clamp(300 + dist * 1.8, 380, 640), arc: clamp(6 + dist * 0.06, 10, 15) };
+        leapU = 0; perch = false;
       }
     }
     else {
@@ -375,7 +413,8 @@
       else if (fidget.type === 'tap') fTap = 4.5 * env * Math.sin(6 * Math.PI * ft);                    // front paws, one after the other
       else { var hold = clamp(Math.min(ft, 1 - ft) * 5, 0, 1); hold = hold * hold * (3 - 2 * hold); fPitch = 12 * hold; fBob = -2 * hold; }   // stretch: chest down, tail end up
     }
-    var wantH = crouched ? CROUCH : STAND;
+    tuck += ((perch ? 1 : 0) - tuck) * 0.2 * dt;
+    var wantH = crouched ? CROUCH : perch ? 13 : STAND;              // perched: sit low
     hipH += (wantH - hipH) * 0.12 * dt;
     if (hopStart !== null) {
       var ht = (now - hopStart) / 520;
@@ -407,7 +446,7 @@
     if (Math.abs(yawWant - yaw) < 0.001) yaw = yawWant;
 
     render(g);
-    if (moving || airborne || leap || wantLeap || fidget || amp > 0.01 || hopStart !== null || Math.abs(wantH - hipH) > 0.05 || Math.abs(lookWant - look) > 0.05 || yaw !== yawWant) requestAnimationFrame(tick);
+    if (moving || airborne || leap || wantLeap || fidget || Math.abs((perch ? 1 : 0) - tuck) > 0.01 || amp > 0.01 || hopStart !== null || Math.abs(wantH - hipH) > 0.05 || Math.abs(lookWant - look) > 0.05 || yaw !== yawWant) requestAnimationFrame(tick);
     else {
       amp = 0; hipH = wantH; render(g); running = false;
       clearTimeout(idleTimer);
@@ -468,6 +507,7 @@
 
   layout();
   x = reduce ? goal() : -BODY_L - 30;                              // walk in from the left edge on load
+  if (labeled && progress().i < 0) { x = station(-1); perch = true; tuck = 1; hipH = 13; }   // at the top of the page: already perched on the bust
   idleSince = performance.now();
   render(gaitNow());
   wake();
