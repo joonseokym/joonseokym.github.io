@@ -5,17 +5,24 @@ $container-width: 980px !default;
 $grid-gutter:     10px !default;
 
 // Colors
-$white:        #fff;
-$black:        #1a1a1a;
-$text:         #1a1a1a;
-$text-body:    #2a2a2a;
-$muted:        #6b6b6b;
-$line:         #e3e6eb;
-$band:         #f6f7f9;
-$accent:       #2f5d8a;
-$accent-hover: #244a6f;
-$accent-soft:  #eef3f8;
-$accent-line:  #cfd8e3;
+// Each color is a CSS custom property so the page can follow the
+// system light/dark setting. The actual values live in _theme.scss.
+$bg:           var(--bg);
+$white:        var(--surface);   // cards, nav, modal
+$black:        var(--text);
+$text:         var(--text);
+$text-body:    var(--text-body);
+$muted:        var(--muted);
+$faint:        var(--faint);     // list markers, close button
+$nav-link:     var(--nav-link);
+$line:         var(--line);
+$band:         var(--band);
+$accent:       var(--accent);
+$accent-hover: var(--accent-hover);
+$accent-soft:  var(--accent-soft);
+$accent-line:  var(--accent-line);
+$on-accent:    var(--on-accent); // text on a filled accent button
+$logo-bg:      var(--logo-bg);   // logos are drawn for a light background
 
 $text_color:   $text;
 

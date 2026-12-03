@@ -18,8 +18,8 @@ Wearable muscle sensors each have practical weaknesses: sEMG is sensitive to ele
 
 <div style="text-align: center; margin-top: 20px; margin-bottom: 30px;">
   <img src="{{ '/assets/images/projects/pmmg-sensor/sensors.jpg' | relative_url }}" alt="Assembled pMMG sensors" style="width: 50%; border-radius: 8px; cursor: zoom-in; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.02)'" onmouseout="this.style.transform='scale(1)'" onclick="openModal('{{ '/assets/images/projects/pmmg-sensor/sensors.jpg' | relative_url }}')">
-  <p style="font-size: 0.9em; color: #555; margin-top: 15px; line-height: 1.6; text-align: center; max-width: 80%; margin-left: auto; margin-right: auto;">
-    <span style="display: block; font-style: italic; color: #666; margin-bottom: 5px;">Fig. 1: First-Round pMMG Sensors</span>
+  <p style="font-size: 0.9em; color: var(--nav-link); margin-top: 15px; line-height: 1.6; text-align: center; max-width: 80%; margin-left: auto; margin-right: auto;">
+    <span style="display: block; font-style: italic; color: var(--muted); margin-bottom: 5px;">Fig. 1: First-Round pMMG Sensors</span>
     Sensors and bands built for the first-round experiment.
   </p>
 </div>
@@ -30,8 +30,8 @@ Each pMMG sensor contains an MS5607 pressure sensor and is read by an STM32 micr
 
 <div style="text-align: center; margin-top: 20px; margin-bottom: 30px;">
   <img src="{{ '/assets/images/projects/pmmg-sensor/thigh-attachment.jpg' | relative_url }}" alt="Sensor attachment on the thigh" style="width: 50%; border-radius: 8px; cursor: zoom-in; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.02)'" onmouseout="this.style.transform='scale(1)'" onclick="openModal('{{ '/assets/images/projects/pmmg-sensor/thigh-attachment.jpg' | relative_url }}')">
-  <p style="font-size: 0.9em; color: #555; margin-top: 15px; line-height: 1.6; text-align: center; max-width: 80%; margin-left: auto; margin-right: auto;">
-    <span style="display: block; font-style: italic; color: #666; margin-bottom: 5px;">Fig. 2: Second-Round Setup</span>
+  <p style="font-size: 0.9em; color: var(--nav-link); margin-top: 15px; line-height: 1.6; text-align: center; max-width: 80%; margin-left: auto; margin-right: auto;">
+    <span style="display: block; font-style: italic; color: var(--muted); margin-bottom: 5px;">Fig. 2: Second-Round Setup</span>
     Thigh-mounted pMMG sensors with motion-capture markers on the force-plate treadmill.
   </p>
 </div>
@@ -44,8 +44,8 @@ Attachment positions were expressed as a percentage of thigh length, from the di
   <img src="{{ '/assets/images/projects/pmmg-sensor/squat-task.jpg' | relative_url }}" alt="Squat task" style="width: 49%; border-radius: 8px; cursor: zoom-in; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.02)'" onmouseout="this.style.transform='scale(1)'" onclick="openModal('{{ '/assets/images/projects/pmmg-sensor/squat-task.jpg' | relative_url }}')">
   <img src="{{ '/assets/images/projects/pmmg-sensor/walking-task.jpg' | relative_url }}" alt="Walking task" style="width: 49%; border-radius: 8px; cursor: zoom-in; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.02)'" onmouseout="this.style.transform='scale(1)'" onclick="openModal('{{ '/assets/images/projects/pmmg-sensor/walking-task.jpg' | relative_url }}')">
 </div>
-<p style="font-size: 0.9em; color: #555; margin-top: 15px; margin-bottom: 30px; line-height: 1.6; text-align: center;">
-  <span style="display: block; font-style: italic; color: #666; margin-bottom: 5px;">Fig. 3: First-Round Movement Tasks</span>
+<p style="font-size: 0.9em; color: var(--nav-link); margin-top: 15px; margin-bottom: 30px; line-height: 1.6; text-align: center;">
+  <span style="display: block; font-style: italic; color: var(--muted); margin-bottom: 5px;">Fig. 3: First-Round Movement Tasks</span>
   Squat and walking tasks from the first-round experiment, used to develop the protocol.
 </p>
 
@@ -55,8 +55,8 @@ For each sensor position, a passive knee movement trial (no voluntary contractio
 
 <div style="text-align: center; margin-top: 20px; margin-bottom: 30px;">
   <img src="{{ '/assets/images/projects/pmmg-sensor/stm32-pinout.jpg' | relative_url }}" alt="STM32 pin configuration" style="width: 60%; border-radius: 8px; cursor: zoom-in; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.02)'" onmouseout="this.style.transform='scale(1)'" onclick="openModal('{{ '/assets/images/projects/pmmg-sensor/stm32-pinout.jpg' | relative_url }}')">
-  <p style="font-size: 0.9em; color: #555; margin-top: 15px; line-height: 1.6; text-align: center; max-width: 80%; margin-left: auto; margin-right: auto;">
-    <span style="display: block; font-style: italic; color: #666; margin-bottom: 5px;">Fig. 4: MCU Configuration</span>
+  <p style="font-size: 0.9em; color: var(--nav-link); margin-top: 15px; line-height: 1.6; text-align: center; max-width: 80%; margin-left: auto; margin-right: auto;">
+    <span style="display: block; font-style: italic; color: var(--muted); margin-bottom: 5px;">Fig. 4: MCU Configuration</span>
     Pin configuration of the STM32G474RE in STM32CubeIDE for the sensor interfaces.
   </p>
 </div>

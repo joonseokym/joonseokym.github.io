@@ -5,12 +5,13 @@
 }
 
 html {
-  background: $white;
+  background: $bg;
   scroll-behavior: smooth;
 }
 
 body {
   font-family: $sans;
+  background: $bg;
   color: $text;
   font-size: $body-font-size;
   line-height: 1.6;

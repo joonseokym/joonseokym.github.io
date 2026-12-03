@@ -1,0 +1,52 @@
+// Theme
+// ---------------------------------------/
+// Light values are the original palette. Dark values apply when the
+// visitor's system is set to dark mode. Print always uses light.
+
+@mixin theme-light {
+  --bg:           #fff;
+  --surface:      #fff;
+  --text:         #1a1a1a;
+  --text-body:    #2a2a2a;
+  --muted:        #6b6b6b;
+  --faint:        #a0a6b0;
+  --nav-link:     #555;
+  --line:         #e3e6eb;
+  --band:         #f6f7f9;
+  --accent:       #2f5d8a;
+  --accent-hover: #244a6f;
+  --accent-soft:  #eef3f8;
+  --accent-line:  #cfd8e3;
+  --on-accent:    #fff;
+  --logo-bg:      #fff;
+  color-scheme: light;
+}
+
+@mixin theme-dark {
+  --bg:           #111417;
+  --surface:      #181b20;
+  --text:         #ecedef;
+  --text-body:    #d3d6db;
+  --muted:        #9aa0a9;
+  --faint:        #646b75;
+  --nav-link:     #b3b8bf;
+  --line:         #2a2f36;
+  --band:         #161a1e;
+  --accent:       #8db3dc;
+  --accent-hover: #b0cbe8;
+  --accent-soft:  #1d2a38;
+  --accent-line:  #36495e;
+  --on-accent:    #0f1720;
+  --logo-bg:      #f4f5f7;
+  color-scheme: dark;
+}
+
+:root { @include theme-light; }
+
+@media (prefers-color-scheme: dark) {
+  :root { @include theme-dark; }
+}
+
+@media print {
+  :root { @include theme-light; }
+}

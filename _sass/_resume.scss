@@ -34,25 +34,21 @@
     list-style: none;
     min-width: 0;
 
-    a { color: #555; white-space: nowrap; }
+    a { color: $nav-link; white-space: nowrap; }
     a:hover { color: $accent; }
   }
 
+  // On phones the hero already shows the name right below, so the nav
+  // gives its full width to the section links and none get cut off.
   @include media_mobile {
-    font-size: 13px;
+    font-size: 14px;
 
-    .wrapper { gap: 14px; }
+    .site-nav-name { display: none; }
 
     .site-nav-links {
-      gap: 16px;
-      overflow-x: auto;
-      scrollbar-width: none;
-      -webkit-overflow-scrolling: touch;
-      padding: 4px 18px 4px 0;
-      -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
-      mask-image: linear-gradient(to right, #000 85%, transparent);
-
-      &::-webkit-scrollbar { display: none; }
+      flex: 1;
+      justify-content: space-between;
+      gap: 8px;
     }
   }
 }
@@ -149,10 +145,10 @@
 
   &.btn-primary {
     background: $accent;
-    color: $white;
+    color: $on-accent;
     border: 1px solid $accent;
 
-    &:hover { background: $accent-hover; border-color: $accent-hover; color: $white; }
+    &:hover { background: $accent-hover; border-color: $accent-hover; color: $on-accent; }
   }
 
   &.btn-secondary {
@@ -199,7 +195,7 @@
       transform: translateY(-2px);
       box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12);
 
-      .icon path { fill: $white; }
+      .icon path { fill: var(--brand-fg, #fff); }
     }
   }
 
@@ -216,6 +212,15 @@
   .icon-link-instagram {
     --brand: #e1306c;
     --brand-tint: #fdecf2;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .icon-link-github   { --brand: #e8e9eb; --brand-tint: #252a30; --brand-fg: #181717; }
+    .icon-link-linkedin { --brand: #4f9be6; --brand-tint: #1a2634; }
+    .icon-link-instagram { --brand: #f0609a; --brand-tint: #2e1c25; }
+  }
+
+  .icon-link-instagram {
 
     &:hover,
     &:focus-visible {
@@ -283,7 +288,7 @@
     flex-shrink: 0;
     object-fit: contain;
     padding: 2px;
-    background: $white;
+    background: $logo-bg;
     border: 1px solid $line;
     border-radius: 7px;
 
@@ -328,7 +333,7 @@
     }
 
     li { margin: 4px 0; }
-    li::marker { color: #a0a6b0; }
+    li::marker { color: $faint; }
 
     a { border-bottom: 1px solid $accent-line; }
   }
@@ -453,7 +458,7 @@
 
   .project-summary {
     font-size: 14.5px;
-    color: #555;
+    color: $nav-link;
     line-height: 1.6;
     margin: 8px 0 0;
   }
@@ -521,7 +526,7 @@
 }
 
 .close-modal {
-  color: #9aa1ab;
+  color: $faint;
   position: absolute;
   top: 14px;
   right: 18px;
