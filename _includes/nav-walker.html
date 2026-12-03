@@ -5,7 +5,7 @@
   as a scroll-progress marker. Its gait follows its speed: walk when slow, trot
   at normal speed, bound when it has far to go. It turns around when you scroll
   up, hops when clicked (a double-click opens a small running game), can be picked up and dropped, looks at a nearby cursor,
-  and crouches after standing idle. Small rocks on the line mark where each section
+  and, left standing, fidgets a few times (a hop, a wiggle, a paw tap, a stretch) before crouching to rest. Small rocks on the line mark where each section
   starts, and the robot climbs over them. Styles are in _sass/_resume.scss.
 -->
 <script>
@@ -161,6 +161,10 @@
   var gaitWant = 1, gait = 1;                                      // 0 walk, 1 trot, 2 bound (blended)
   var hopStart = null, hopY = 0, crouched = false, idleSince = 0, last = 0, running = false, idleTimer = null;
   var held = false, liftY = 0, fallV = 0, air = 0;                 // picked up by the pointer: height above ground, fall speed, flail clock
+  // Idle fidgets: short moves played a few times before the robot settles down to rest
+  var FIDGETS = [['hop', 900], ['wiggle', 1500], ['tap', 1400], ['stretch', 1900]], FIDGETS_BEFORE_REST = 3;
+  var fidget = null, fidgets = 0, lastFidget = -1, restAt = 0, idleMark = -1;
+  var fHop = 0, fBob = 0, fPitch = 0, fTap = 0;                    // what the current fidget adds: jump height, body rise, pitch, front-paw lift (+ near, - far)
   var look = 0, lookWant = 0, pointer = null;                      // body tilt toward the cursor (degrees), last pointer position
 
   function gaitNow() {
@@ -182,8 +186,8 @@
     var hFront = terrainSmooth(world(cx + HIP_X)) * (1 - inAir), hHind = terrainSmooth(world(cx - HIP_X)) * (1 - inAir);
     var pitch = -g.pitch * amp * Math.cos((phase - 0.17) * 2 * Math.PI)          // gait rocking; degrees, + is nose down
       - Math.atan2(hFront - hHind, 2 * HIP_X) * 180 / Math.PI                    // tilt to follow the terrain
-      + look + inAir * 7 * Math.sin(air * 0.7);                                  // look at the cursor; wobble while held
-    var cy = GROUND - hipH - bob - hopY - liftY - (hFront + hHind) / 2;
+      + look + fPitch + inAir * 7 * Math.sin(air * 0.7);                                  // look at the cursor; wobble while held
+    var cy = GROUND - hipH - bob - hopY - fHop - fBob - liftY - (hFront + hHind) / 2;
     var rad = pitch * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad) * Math.abs(turn);
     var stride = g.cycle * g.duty * amp, lift = g.lift * amp;
     legs.forEach(function (l) {
@@ -191,7 +195,8 @@
       var hx = cx + off * cos + l.dx, hy = cy + off * sin;
       var f = foot(phase + g.off[l.slot], g.duty, stride, lift);
       var fx = cx + off + l.dx + f[0];
-      var fy = GROUND - FOOT_R - terrain(world(fx)) + f[1] - hopY * 0.8;         // feet land on top of rocks
+      var fy = GROUND - FOOT_R - terrain(world(fx)) + f[1] - (hopY + fHop) * 0.8;   // feet land on top of rocks
+      if (l.front && fTap) fy -= Math.max(0, l.z > 0 ? fTap : -fTap);
       if (inAir > 0) {                                                           // dangling, paddling legs while held
         fx = mix(fx, hx - 1 + 4 * Math.sin(air + l.slot * 1.6), inAir);
         fy = mix(fy, hy + 16 + 1.5 * Math.cos(air * 1.3 + l.slot), inAir);
@@ -239,7 +244,26 @@
     var moving = speed > 0.05;
     amp += ((moving ? 1 : 0) - amp) * 0.16 * dt;                   // feet settle under the hips when it stops
     if (moving) { idleSince = now; crouched = false; }
-    else if (!reduce && now - idleSince > 6000) crouched = true;   // rest after standing idle
+    if (moving || airborne || reduce) fidget = null;
+    if (idleSince !== idleMark) { idleMark = idleSince; fidgets = 0; restAt = idleSince + 6000; }   // idle clock restarted: so does the routine
+    else if (!reduce && !airborne && !crouched && !fidget && now >= restAt) {
+      if (fidgets >= FIDGETS_BEFORE_REST) crouched = true;         // done fidgeting: rest
+      else {
+        var pick = Math.floor(Math.random() * (FIDGETS.length - 1));
+        if (pick >= lastFidget) pick++;                            // never the same one twice in a row
+        lastFidget = pick; fidgets++;
+        fidget = { type: FIDGETS[pick][0], dur: FIDGETS[pick][1], start: now };
+      }
+    }
+    fHop = fBob = fPitch = fTap = 0;
+    if (fidget) {
+      var ft = (now - fidget.start) / fidget.dur, env = Math.sin(Math.PI * clamp(ft, 0, 1));
+      if (ft >= 1) { fidget = null; restAt = now + 7000 + Math.random() * 3000; }
+      else if (fidget.type === 'hop') fHop = 7 * Math.abs(Math.sin(2 * Math.PI * ft));                  // two small hops
+      else if (fidget.type === 'wiggle') { fPitch = 5 * env * Math.sin(6 * Math.PI * ft); fBob = 1.6 * env * Math.abs(Math.sin(6 * Math.PI * ft)); }
+      else if (fidget.type === 'tap') fTap = 4.5 * env * Math.sin(6 * Math.PI * ft);                    // front paws, one after the other
+      else { var hold = clamp(Math.min(ft, 1 - ft) * 5, 0, 1); hold = hold * hold * (3 - 2 * hold); fPitch = 12 * hold; fBob = -2 * hold; }   // stretch: chest down, tail end up
+    }
     var wantH = crouched ? CROUCH : STAND;
     hipH += (wantH - hipH) * 0.12 * dt;
     if (hopStart !== null) {
@@ -272,11 +296,11 @@
     if (Math.abs(yawWant - yaw) < 0.001) yaw = yawWant;
 
     render(g);
-    if (moving || airborne || amp > 0.01 || hopStart !== null || Math.abs(wantH - hipH) > 0.05 || Math.abs(lookWant - look) > 0.05 || yaw !== yawWant) requestAnimationFrame(tick);
+    if (moving || airborne || fidget || amp > 0.01 || hopStart !== null || Math.abs(wantH - hipH) > 0.05 || Math.abs(lookWant - look) > 0.05 || yaw !== yawWant) requestAnimationFrame(tick);
     else {
       amp = 0; hipH = wantH; render(g); running = false;
       clearTimeout(idleTimer);
-      if (!crouched && !reduce) idleTimer = setTimeout(wake, Math.max(50, 6050 - (now - idleSince)));
+      if (!crouched && !reduce) idleTimer = setTimeout(wake, Math.max(50, restAt - now + 30));
     }
   }
   function wake() {
