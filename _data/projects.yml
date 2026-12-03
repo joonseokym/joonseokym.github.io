@@ -29,7 +29,7 @@
   url: "/2023/12/01/shuttlecock-sweeper.html"
   image: "/assets/images/thumbs/shuttlecock-sweeper.jpg"
   anim: shuttlecock-sweeper   # drawn by _includes/card-anim/shuttlecock-sweeper.html; replaces the photo thumbnail
-  anim_caption: "Pushing the sweeper turns the wheel, which drives the brush and belt that lift shuttlecocks into the tube."
+  anim_caption: "Pushing the cart turns a wheel that drives the paddle and the cleated belts; shuttlecocks ride up, tip over the top pulley and drop head-down into the IR sensor cone."
   summary: "Wheel-driven conveyor sweeper that uses 16 IR sensors to sort out damaged shuttlecocks automatically."
   description: <ul class="resume-item-list"><li>Designed and prototyped a mechanical sweeper incorporating a wheel-driven conveyor belt and a 3-pulley mechanism to automatically collect and lift badminton shuttlecocks from the ground.</li><li>Engineered a smart classification module using an Arduino and 16 IR light sensors to evaluate feather integrity by analyzing light transmission and standard deviation, automatically separating damaged units.</li><li>Fabricated the hardware utilizing SolidWorks, aluminum profiles, and 3D-printed components, while optimizing gear ratios (12/225) for efficient conveying velocity and integrating brush-type propellers to prevent payload damage.</li><li>Validated the system's efficacy through focus groups, A/B testing, and competitive analysis against commercial products, demonstrating superior performance in cost-effectiveness and user convenience.</li></ul>
 
@@ -51,6 +51,6 @@
   url: "/2019/04/01/landing-gear.html"
   image: "/assets/images/thumbs/landing-gear.jpg"
   anim: landing-gear   # drawn by _includes/card-anim/landing-gear.html; replaces the photo thumbnail
-  anim_caption: "Drop test: the legs fold on impact and the magnets between the joints damp the bounce."
+  anim_caption: "Drop test along a guide rod: the leg links fold on impact and the repelling magnets at each joint act as springs."
   summary: "Cat-inspired landing gear with magnetic joints, landing a 1.5kg payload from 1m and 3kg from 50cm."
   description: <ul class="resume-item-list"><li>Designed and 3D-printed a biomimetic drone landing gear inspired by a cat's skeletal structure to ensure safe landings and minimize payload damage.</li><li>Engineered a shock-absorbing joint mechanism utilizing the repulsive force of neodymium magnets and PVC foam, completing 7 iterative design revisions to optimize joint angles up to 152 degrees.</li><li>Conducted drop experiments using PASCO ultrasonic sensors and Capstone software to analyze kinematics (position, velocity, acceleration), identifying that a radial leg arrangement yields superior buffer performance.</li><li>Validated the prototype's shock-absorbing capabilities, successfully achieving stable landings for a 1.5kg payload from a 1m height and a 3kg payload from a 50cm height.</li></ul>
