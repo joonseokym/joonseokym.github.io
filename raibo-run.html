@@ -1,0 +1,337 @@
+---
+permalink: /raibo-run/
+layout: post
+title: "Raibo Run"
+hide_eyebrow: true
+no_walker: true   # the robot is busy in the game below
+sitemap: false
+---
+
+<!--
+  Easter egg: a small endless runner starring the robot from the navigation bar.
+  Reached by double-clicking that robot, or from the 404 page.
+  The robot trots, then bounds as it speeds up; jump the rocks, duck the drones.
+-->
+<style>
+  .run { margin: 0 0 20px; }
+  .run svg { display: block; width: 100%; height: auto; border-radius: 12px; background: var(--band); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  .run svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .run .ground { stroke: var(--faint); stroke-width: 1; stroke-linecap: round; }
+  .run .pebbles { stroke: var(--line); stroke-width: 1.2; stroke-linecap: round; }
+  .run .ridge { fill: none; stroke: var(--line); stroke-width: 1; stroke-linejoin: round; }
+  .run .stone { fill: var(--faint); stroke: var(--faint); stroke-width: 1; stroke-linejoin: round; }
+  .run .crease { fill: none; stroke: var(--band); stroke-width: 0.9; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
+  .run .drone-body { fill: var(--muted); }
+  .run .drone-arm { stroke: var(--muted); stroke-width: 1.2; stroke-linecap: round; }
+  .run .drone-rotor { stroke: var(--text); stroke-width: 1.3; stroke-linecap: round; }
+  .run .drone-eye { fill: var(--accent); }
+  .run .torso { fill: var(--surface); stroke: var(--text); stroke-width: 1.3; }
+  .run .lattice { fill: none; stroke: var(--muted); stroke-width: 0.9; stroke-linejoin: round; }
+  .run .module, .run .lidar { fill: var(--text); }
+  .run .mast { stroke: var(--text); stroke-width: 1.1; stroke-linecap: round; }
+  .run .lidar-band { stroke: var(--accent); stroke-width: 1.5; stroke-linecap: round; }
+  .run .hip { fill: var(--surface); stroke: var(--text); stroke-width: 1.2; }
+  .run .leg { stroke-linecap: round; fill: none; }
+  .run .thigh { stroke-width: 3.8; }
+  .run .shank { stroke-width: 2.2; }
+  .run .near { stroke: var(--text); }
+  .run .far { stroke: var(--muted); }
+  .run .near .foot { fill: var(--accent); stroke: none; }
+  .run .far .foot { fill: var(--accent-line); stroke: none; }
+  .run text { font-family: inherit; fill: var(--muted); font-size: 7px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .run .score { text-anchor: end; fill: var(--text); font-size: 9px; }
+  .run .best { text-anchor: end; }
+  .run .msg { text-anchor: middle; fill: var(--text); font-size: 11px; font-weight: 700; }
+  .run .sub { text-anchor: middle; }
+
+  .run-pad { display: none; gap: 12px; margin: 0 0 20px; }
+  .run-pad button { flex: 1; justify-content: center; padding: 14px 0; font: inherit; font-size: 15px; font-weight: 600; touch-action: none; user-select: none; -webkit-user-select: none; }
+  @media (hover: none) { .run-pad { display: flex; } }
+  .run-help { font-size: 15px; color: var(--muted); }
+</style>
+
+<div class="run">
+  <svg id="run-game" viewBox="0 0 360 120" tabindex="0" role="application" aria-label="Raibo Run: a small running game. Press Space to jump over rocks and the down arrow to duck under drones."></svg>
+</div>
+<div class="run-pad no-print">
+  <button type="button" class="btn btn-secondary" id="run-duck">Duck</button>
+  <button type="button" class="btn btn-primary" id="run-jump">Jump</button>
+</div>
+
+<p class="run-help">Jump the rocks with <strong>Space</strong> or a tap (hold for a higher jump) and duck under the drones with <strong>↓</strong>. The robot is the one that walks along the top of the other pages.</p>
+
+<script>
+(function () {
+  var svg = document.getElementById('run-game');
+  if (!svg) return;
+  var NS = 'http://www.w3.org/2000/svg';
+  function el(name, attrs, parent) {
+    var n = document.createElementNS(NS, name);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+  function mix(a, b, t) { return a + (b - a) * t; }
+
+  // Scene, in viewBox units
+  // Phones get a narrower scene, so the robot is drawn larger; they also top out slower, since obstacles appear closer.
+  var narrow = matchMedia('(max-width: 600px)').matches;
+  var W = narrow ? 240 : 360, RIDGE_W = 360, GROUND = 100, RX = narrow ? 26 : 46;   // RX: where the robot's tail end stays
+  // Robot: same proportions as the one in the navigation bar
+  var STAND = 19, CROUCH = 10, THIGH = 11, SHANK = 11, FOOT_R = 2.1;
+  var BODY_L = 38, BODY_H = 6, HIP_X = BODY_L / 2 - 3.5, CX = BODY_L / 2;
+  var GAITS = [
+    { duty: 0.50, cycle: 26, off: [0, 0.5, 0.5, 1.0], lift: 5.0, bob: 0.9, pitch: 0.8 },   // trot
+    { duty: 0.36, cycle: 44, off: [0, 0.5, 0.1, 0.6], lift: 6.5, bob: 2.6, pitch: 6.0 }    // bound
+  ];
+  // Motion, per frame at 60 fps
+  var SPEED0 = 2.8, SPEED_MAX = narrow ? 5.2 : 6.5, JUMP_V = 5.3, GRAVITY = 0.34, PX_PER_M = 12;
+  var DRONE_Y = 22, DRONE_HALF = 11;                               // drone underside above the ground, half its width
+
+  // ---- Scenery
+  var ridges = el('g', {}, svg);
+  svg.setAttribute('viewBox', '0 0 ' + W + ' 120');
+  [0, RIDGE_W].forEach(function (dx) {
+    el('path', { 'class': 'ridge', transform: 'translate(' + dx + ' 0)',
+      d: 'M0 ' + GROUND + 'L30 78L52 86L84 62L112 80L140 72L176 ' + GROUND + 'M196 ' + GROUND + 'L226 82L250 88L286 68L318 84L340 ' + GROUND }, ridges);
+  });
+  el('line', { 'class': 'ground', x1: 0, y1: GROUND, x2: W, y2: GROUND }, svg);
+  var pebbles = el('line', { 'class': 'pebbles', x1: 0, y1: GROUND + 6, x2: W, y2: GROUND + 6, 'stroke-dasharray': '3 21 1 33 5 27 1 41' }, svg);
+  var things = el('g', {}, svg);
+
+  var ROCKS = [
+    { top: [[-13, 0], [-10, 5], [-5, 8.5], [1, 10], [6, 7], [10, 3.5], [13, 0]], creases: [[-5, 8.5, -2, 0], [1, 10, 4, 3.5], [4, 3.5, 10, 3.5]] },
+    { top: [[-14, 0], [-11, 4], [-7, 7.5], [-1, 8], [3, 11], [8, 8.5], [11, 4], [13, 0]], creases: [[-1, 8, 1, 0], [3, 11, 5, 4.5], [5, 4.5, 11, 4]] },
+    { top: [[-12, 0], [-9, 6.5], [-4, 9.5], [2, 8.5], [6, 10], [10, 5.5], [13, 0]], creases: [[-4, 9.5, -6, 3], [-6, 3, -12, 0], [2, 8.5, 5, 0]] }
+  ];
+  function rockHeight(o, wx) {                                     // height of rock `o` at scene x
+    var top = o.rock.top, d = (wx - o.x) / o.s;
+    if (d <= top[0][0] || d >= top[top.length - 1][0]) return 0;
+    for (var k = 1; k < top.length; k++) {
+      if (d <= top[k][0]) return o.s * mix(top[k - 1][1], top[k][1], (d - top[k - 1][0]) / (top[k][0] - top[k - 1][0]));
+    }
+    return 0;
+  }
+  function addRock(x, s) {
+    var rock = ROCKS[Math.floor(Math.random() * ROCKS.length)], g = el('g', {}, things);
+    el('path', { 'class': 'stone', d: 'M' + rock.top.map(function (p) { return p[0] + ' ' + (-p[1]); }).join('L') + 'Z' }, g);
+    el('path', { 'class': 'crease', d: rock.creases.map(function (c) { return 'M' + c[0] + ' ' + (-c[1]) + 'L' + c[2] + ' ' + (-c[3]); }).join('') }, g);
+    obstacles.push({ type: 'rock', x: x, s: s, rock: rock, g: g, half: 14 * s });
+  }
+  function addDrone(x) {
+    var g = el('g', {}, things);
+    el('line', { 'class': 'drone-arm', x1: -9, y1: -4, x2: 9, y2: -4 }, g);
+    el('line', { 'class': 'drone-arm', x1: -9, y1: -4, x2: -9, y2: -7 }, g);
+    el('line', { 'class': 'drone-arm', x1: 9, y1: -4, x2: 9, y2: -7 }, g);
+    var r1 = el('line', { 'class': 'drone-rotor', y1: -7.5, y2: -7.5 }, g), r2 = el('line', { 'class': 'drone-rotor', y1: -7.5, y2: -7.5 }, g);
+    el('rect', { 'class': 'drone-body', x: -6, y: -6, width: 12, height: 6, rx: 2 }, g);
+    el('circle', { 'class': 'drone-eye', cx: -3.4, cy: -2.6, r: 1.2 }, g);
+    obstacles.push({ type: 'drone', x: x, g: g, half: DRONE_HALF, rotors: [r1, r2] });
+  }
+
+  // ---- Robot
+  var bot = el('g', {}, svg), legs = [];
+  function addLeg(front, slot, cls, dx) {
+    var g = el('g', { 'class': 'leg ' + cls }, bot);
+    legs.push({ front: front, slot: slot, dx: dx,
+      thigh: el('line', { 'class': 'thigh' }, g), shank: el('line', { 'class': 'shank' }, g), foot: el('circle', { 'class': 'foot', r: FOOT_R }, g) });
+  }
+  addLeg(0, 2, 'far', 2.5); addLeg(1, 3, 'far', 2.5);
+  var body = el('g', {}, bot);
+  el('line', { 'class': 'mast', x1: 6, y1: -BODY_H / 2, x2: 7.2, y2: -7 }, body);
+  el('line', { 'class': 'mast', x1: 12, y1: -BODY_H / 2, x2: 10.8, y2: -7 }, body);
+  el('rect', { 'class': 'lidar', x: 5.8, y: -11, width: 6.4, height: 4.6, rx: 1.2 }, body);
+  el('line', { 'class': 'lidar-band', x1: 6.4, y1: -8.6, x2: 11.6, y2: -8.6 }, body);
+  el('rect', { 'class': 'torso', x: -BODY_L / 2, y: -BODY_H / 2, width: BODY_L, height: BODY_H, rx: 1.6 }, body);
+  var zig = '';
+  for (var i = 0, zx = -BODY_L / 2 + 8; zx <= BODY_L / 2 - 8; zx += 3.7, i++) zig += (i ? 'L' : 'M') + zx.toFixed(1) + ' ' + (i % 2 ? -1.7 : 1.7);
+  el('path', { 'class': 'lattice', d: zig }, body);
+  [-1, 1].forEach(function (s) { el('rect', { 'class': 'module', x: s * HIP_X - 4, y: -BODY_H / 2 - 1, width: 8, height: BODY_H + 2, rx: 2 }, body); });
+  addLeg(0, 0, 'near', 0); addLeg(1, 1, 'near', 0);
+  legs.slice(2).forEach(function (l) { l.cap = el('circle', { 'class': 'hip', r: 2.4 }, bot); });
+
+  function foot(phase, duty, stride, lift) {                       // stance: slide back on the ground; swing: lift and reach forward
+    var p = phase - Math.floor(phase);
+    if (p < duty) return [stride * (0.5 - p / duty), 0];
+    var t = (p - duty) / (1 - duty);
+    return [stride * (t - 0.5), -lift * Math.sin(Math.PI * t)];
+  }
+  function knee(hx, hy, fx, fy) {                                  // two-link leg, knee bending backward
+    var dx = fx - hx, dy = fy - hy, n = Math.hypot(dx, dy) || 0.001;
+    var d = Math.min(n, THIGH + SHANK - 0.05);
+    var a = (THIGH * THIGH - SHANK * SHANK + d * d) / (2 * d);
+    var h = Math.sqrt(Math.max(0, THIGH * THIGH - a * a));
+    var mx = hx + a * dx / n, my = hy + a * dy / n;
+    var kx = mx - h * dy / n, ky = my + h * dx / n;
+    if (kx > mx) { kx = mx + h * dy / n; ky = my - h * dx / n; }
+    return [kx, ky];
+  }
+
+  // ---- Readouts
+  var scoreText = el('text', { 'class': 'score', x: W - 10, y: 16 }, svg);
+  var bestText = el('text', { 'class': 'best', x: W - 10, y: 26 }, svg);
+  var msg = el('text', { 'class': 'msg', x: W / 2, y: 40 }, svg);
+  var sub = el('text', { 'class': 'sub', x: W / 2, y: 52 }, svg);
+
+  // ---- State
+  var mode = 'ready';                                              // ready | run | over
+  var obstacles = [], dist = 0, speed = SPEED0, next = 0;
+  var y = 0, vy = 0, hipH = STAND, phase = 0, amp = 0, tilt = 0;   // y: height of the jump
+  var jumpHeld = false, duckHeld = false, overAt = 0, last = 0, looping = false;
+  var best = 0;
+  try { best = parseInt(localStorage.getItem('raiboRunBest'), 10) || 0; } catch (e) {}
+
+  function metres() { return Math.floor(dist / PX_PER_M); }
+  function pad(n) { return ('0000' + n).slice(-Math.max(4, String(n).length)); }
+
+  function render() {
+    var t = clamp((speed - 3.4) / 1.8, 0, 1), a = GAITS[0], b = GAITS[1];      // trot blends into bound with speed
+    var g = { duty: mix(a.duty, b.duty, t), cycle: mix(a.cycle, b.cycle, t), lift: mix(a.lift, b.lift, t), bob: mix(a.bob, b.bob, t),
+      pitch: mix(a.pitch, b.pitch, t), off: a.off.map(function (o, k) { return mix(o, b.off[k], t); }) };
+    var air = clamp(y / 8, 0, 1), onGround = amp * (1 - air);
+    var bob = g.bob * onGround * (0.5 - 0.5 * Math.cos(phase * 4 * Math.PI));
+    var pitch = -g.pitch * onGround * Math.cos((phase - 0.17) * 2 * Math.PI) + tilt;   // degrees, + is nose down
+    var cy = GROUND - hipH - bob - y;
+    var rad = pitch * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad);
+    var stride = g.cycle * g.duty * amp, lift = g.lift * amp;
+    legs.forEach(function (l) {
+      var off = (l.front ? 1 : -1) * HIP_X;
+      var hx = CX + off * cos + l.dx, hy = cy + off * sin;
+      var f = foot(phase + g.off[l.slot], g.duty, stride, lift);
+      var fx = CX + off + l.dx + f[0], fy = GROUND - FOOT_R + f[1];
+      if (air > 0) {                                               // legs tuck under the body in a jump
+        fx = mix(fx, hx + (l.front ? 5 : -4), air);
+        fy = mix(fy, hy + 13, air);
+      }
+      var k = knee(hx, hy, fx, fy);
+      l.thigh.setAttribute('x1', hx.toFixed(2)); l.thigh.setAttribute('y1', hy.toFixed(2));
+      l.thigh.setAttribute('x2', k[0].toFixed(2)); l.thigh.setAttribute('y2', k[1].toFixed(2));
+      l.shank.setAttribute('x1', k[0].toFixed(2)); l.shank.setAttribute('y1', k[1].toFixed(2));
+      l.shank.setAttribute('x2', fx.toFixed(2)); l.shank.setAttribute('y2', fy.toFixed(2));
+      l.foot.setAttribute('cx', fx.toFixed(2)); l.foot.setAttribute('cy', fy.toFixed(2));
+      if (l.cap) { l.cap.setAttribute('cx', hx.toFixed(2)); l.cap.setAttribute('cy', hy.toFixed(2)); }
+    });
+    body.setAttribute('transform', 'translate(' + CX + ' ' + cy.toFixed(2) + ') rotate(' + pitch.toFixed(2) + ')');
+    bot.setAttribute('transform', 'translate(' + RX + ' 0)');
+
+    obstacles.forEach(function (o) {
+      if (o.type === 'rock') o.g.setAttribute('transform', 'translate(' + o.x.toFixed(1) + ' ' + GROUND + ') scale(' + o.s.toFixed(2) + ')');
+      else {
+        var hover = 1.2 * Math.sin((dist + o.x) * 0.05);
+        o.g.setAttribute('transform', 'translate(' + o.x.toFixed(1) + ' ' + (GROUND - DRONE_Y - hover).toFixed(1) + ')');
+        o.rotors.forEach(function (r, k) {
+          var c = k ? 9 : -9, w = 2 + 4 * Math.abs(Math.sin(dist * 0.3 + k));
+          r.setAttribute('x1', (c - w).toFixed(1)); r.setAttribute('x2', (c + w).toFixed(1));
+        });
+      }
+    });
+    ridges.setAttribute('transform', 'translate(' + (-(dist * 0.12) % RIDGE_W).toFixed(1) + ' 0)');
+    pebbles.setAttribute('stroke-dashoffset', (dist % 152).toFixed(1));
+    scoreText.textContent = pad(metres()) + ' m';
+    bestText.textContent = best ? 'BEST ' + pad(best) : '';
+  }
+
+  function crashed() {
+    var x0 = RX + 5, x1 = RX + BODY_L - 3;                         // a little forgiving at both ends
+    for (var i = 0; i < obstacles.length; i++) {
+      var o = obstacles[i];
+      if (o.x + o.half < x0 || o.x - o.half > x1) continue;
+      if (o.type === 'drone') { if (y + hipH + 11 > DRONE_Y + 1) return true; }
+      else for (var wx = x0; wx <= x1; wx += 3) if (rockHeight(o, wx) > y + 4) return true;
+    }
+    return false;
+  }
+
+  function spawn() {
+    var x = W + 30;
+    if (metres() > 80 && Math.random() < 0.28) addDrone(x);
+    else {
+      var s = 1 + Math.random() * 0.6;
+      addRock(x, s);
+      if (speed > 3.6 && Math.random() < 0.22) addRock(x + 24 * s, 1 + Math.random() * 0.3);
+    }
+    next = 110 + Math.random() * 130 + speed * 24;
+  }
+
+  function tick(now) {
+    var dt = clamp((now - last) / 16.67, 0, 3); last = now;
+    if (mode === 'run') {
+      speed = Math.min(SPEED_MAX, SPEED0 + dist / 2600);
+      dist += speed * dt;
+      phase += speed * dt / mix(GAITS[0].cycle, GAITS[1].cycle, clamp((speed - 3.4) / 1.8, 0, 1));
+      amp += (1 - amp) * 0.2 * dt;
+
+      if (y > 0 || vy > 0) {
+        vy -= GRAVITY * (duckHeld ? 2.6 : 1) * dt;                 // ducking in the air drops faster
+        if (!jumpHeld && vy > 2) vy = 2;                           // letting go early makes a short hop
+        y += vy * dt;
+        if (y <= 0) { y = 0; vy = 0; hipH -= 3; }                  // squash a little on landing
+      }
+      tilt += (clamp(-vy * 2.2, -9, 9) * (y > 0 ? 1 : 0) - tilt) * 0.25 * dt;
+      hipH += ((duckHeld && y === 0 ? CROUCH : STAND) - hipH) * 0.35 * dt;
+
+      obstacles.forEach(function (o) { o.x -= speed * dt; });
+      while (obstacles.length && obstacles[0].x < -40) things.removeChild(obstacles.shift().g);
+      next -= speed * dt;
+      if (next <= 0) spawn();
+
+      if (crashed()) {
+        mode = 'over'; overAt = now;
+        var m = metres(), record = m > best;
+        if (record) { best = m; try { localStorage.setItem('raiboRunBest', String(best)); } catch (e) {} }
+        msg.textContent = record ? 'New best: ' + m + ' m' : 'Tripped at ' + m + ' m';
+        sub.textContent = 'Space or tap to run again';
+      }
+    } else if (mode === 'over') {                                  // stumble: nose down, settle to the ground
+      tilt += (11 - tilt) * 0.2 * dt;
+      amp += (0 - amp) * 0.2 * dt;
+      if (y > 0) { vy -= GRAVITY * dt; y = Math.max(0, y + vy * dt); }
+      hipH += (CROUCH + 3 - hipH) * 0.15 * dt;
+    }
+    render();
+    if (mode === 'run' || (mode === 'over' && now - overAt < 900)) requestAnimationFrame(tick);
+    else looping = false;
+  }
+
+  function start() {
+    obstacles.forEach(function (o) { things.removeChild(o.g); });
+    obstacles = []; dist = 0; speed = SPEED0; next = 150;
+    y = 0; vy = 0; hipH = STAND; phase = 0; amp = 0; tilt = 0;
+    msg.textContent = ''; sub.textContent = '';
+    mode = 'run'; last = performance.now();
+    if (!looping) { looping = true; requestAnimationFrame(tick); }
+  }
+
+  function press() {
+    jumpHeld = true;
+    if (mode === 'ready') start();
+    else if (mode === 'over') { if (performance.now() - overAt > 450) start(); }   // a beat before restarting, so a late jump doesn't skip the score
+    else if (y === 0 && !duckHeld) vy = JUMP_V;
+  }
+  function release() { jumpHeld = false; }
+
+  // ---- Controls
+  addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); if (!e.repeat) press(); }
+    else if (e.code === 'ArrowDown' || e.code === 'KeyS') { e.preventDefault(); duckHeld = true; }
+  });
+  addEventListener('keyup', function (e) {
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') release();
+    else if (e.code === 'ArrowDown' || e.code === 'KeyS') duckHeld = false;
+  });
+  svg.addEventListener('pointerdown', function (e) { e.preventDefault(); press(); });
+  addEventListener('pointerup', function () { release(); duckHeld = false; });
+  addEventListener('pointercancel', function () { release(); duckHeld = false; });
+  addEventListener('blur', function () { release(); duckHeld = false; });
+  var jumpBtn = document.getElementById('run-jump'), duckBtn = document.getElementById('run-duck');
+  jumpBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); press(); });
+  duckBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); duckHeld = true; });
+  [jumpBtn, duckBtn].forEach(function (b) { b.addEventListener('contextmenu', function (e) { e.preventDefault(); }); });
+
+  msg.textContent = 'Raibo Run';
+  sub.textContent = 'Press Space or tap to start';
+  render();
+})();
+</script>

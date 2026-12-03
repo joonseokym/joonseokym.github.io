@@ -4,7 +4,7 @@
   top, backward-bending knees, ball feet), walks along the bottom line of the nav
   as a scroll-progress marker. Its gait follows its speed: walk when slow, trot
   at normal speed, bound when it has far to go. It turns around when you scroll
-  up, hops when clicked, can be picked up and dropped, looks at a nearby cursor,
+  up, hops when clicked (a double-click opens a small running game), can be picked up and dropped, looks at a nearby cursor,
   and crouches after standing idle. Small rocks on the line mark where each section
   starts, and the robot climbs over them. Styles are in _sass/_resume.scss.
 -->
@@ -286,7 +286,7 @@
   }
 
   // Pointer: click to hop, drag to pick the robot up, let go to drop it
-  var down = null;
+  var down = null, lastClick = 0;
   bot.addEventListener('pointerdown', function (e) {
     if (reduce) return;
     down = { x: e.clientX, y: e.clientY, grab: e.clientX - nav.getBoundingClientRect().left - x };
@@ -306,7 +306,12 @@
   function release() {
     if (!down) return;
     if (held) { held = false; fallV = 0; }
-    else if (hopStart === null) { hopStart = performance.now(); crouched = false; }   // a plain click: hop
+    else {                                                         // a plain click: hop
+      var t = performance.now();
+      if (t - lastClick < 400) { location.href = "{{ '/raibo-run/' | relative_url }}"; return; }   // double-click: the hidden running game
+      lastClick = t;
+      if (hopStart === null) { hopStart = t; crouched = false; }
+    }
     down = null; idleSince = performance.now();
     wake();
   }
