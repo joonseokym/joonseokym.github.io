@@ -141,7 +141,7 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      &, .wrapper, .nav-bust img, .nav-house { transition: none; }
+      &, .wrapper, .nav-bust img, .nav-house, .rock-w { transition: none !important; }
     }
 
     .site-nav-links {
@@ -170,9 +170,19 @@
         font-size: 13.5px;
       }
 
-      // Project pages: numbers only, spaced so each rock has room
+      // Project pages: numbers, spaced so each rock has room, plus the name
+      // of the section being read. The back link is shortened to make space.
       &.post-nav {
-        .rock-w { display: none; }
+        .back-more { display: none; }
+
+        .rock-w {
+          display: inline-block;
+          max-width: 0;
+          overflow: hidden;
+          vertical-align: top;
+          transition: max-width .2s ease;
+        }
+        .is-active .rock-w { max-width: 96px; padding-left: 4px; }
 
         .site-nav-links {
           gap: 2px;
@@ -673,7 +683,7 @@
   width: 90%;
   max-width: 440px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 8px;   // as on the project images; the buttons inside are a step tighter
   background-color: $white;
   color: $text;
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.12);
@@ -737,7 +747,7 @@
     background: $white;
     color: $accent;
     border: 1px solid $accent-line;
-    border-radius: 8px;
+    border-radius: 6px;
     cursor: pointer;
     font: inherit;
     font-size: 14px;
@@ -747,7 +757,77 @@
     &:hover { border-color: $accent; }
   }
 
-  .copy-btn { min-width: 80px; }   // same width for "Copy" and "Copied"
+  // "Copy" turns into "Copied": the word is laid out as "✓ Copied" all along,
+  // with the "y" on top of the "ied". On a copy it shifts a little to the
+  // right, the "y" gives way to "ied", and the check mark draws itself.
+  .copy-btn {
+    display: inline-grid;
+    place-items: center;
+    min-width: 96px;
+
+    > span { grid-area: 1 / 1; }
+
+    .copy-word {
+      white-space: nowrap;
+      transform: translateX(-.16em);   // centers "Copy" while the rest is hidden
+      transition: transform .32s cubic-bezier(.3, .7, .2, 1), opacity .18s ease;
+    }
+
+    .copy-tail { position: relative; display: inline-block; }
+
+    .tail-y {
+      position: absolute;
+      left: 0;
+      transition: opacity .16s ease .08s, transform .28s ease;
+    }
+
+    .tail-ied {
+      display: inline-block;
+      clip-path: inset(-4px 100% -4px 0);   // unrolls from left to right
+      opacity: 0;
+      transition: clip-path .28s cubic-bezier(.3, .7, .2, 1), opacity .16s ease;
+    }
+
+    .copy-fail { opacity: 0; transition: opacity .18s ease; }
+
+    svg { margin-right: 5px; vertical-align: -1px; }
+
+    path {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 1 2;
+      stroke-dashoffset: 1.2;   // past the start, so the round cap leaves no dot
+      transition: stroke-dashoffset .16s ease-in;
+    }
+
+    &.is-done:not(.is-failed) {
+      .copy-word { transform: none; }
+      .tail-y { opacity: 0; transform: translateX(5px); transition: opacity .12s ease, transform .28s ease; }
+      .tail-ied { opacity: 1; clip-path: inset(-4px 0 -4px 0); transition-delay: .05s; }
+      path { stroke-dashoffset: 0; transition: stroke-dashoffset .28s ease-out .18s; }
+    }
+
+    &.is-done.is-failed {
+      .copy-word { opacity: 0; }
+      .copy-fail { opacity: 1; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, &.is-done * { transition: none !important; }
+    }
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 // Print

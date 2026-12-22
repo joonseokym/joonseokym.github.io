@@ -245,6 +245,7 @@
   </footer>
 
   <!-- Contact dialog: a native <dialog>, so the browser handles focus and the Escape key -->
+  {% capture copy_label %}<span class="copy-word"><svg viewBox="0 0 12 12" width="12" height="12"><path d="M2 6.5L4.8 9.2L10 3.2" pathLength="1" /></svg>Cop<span class="copy-tail"><span class="tail-y">y</span><span class="tail-ied">ied</span></span></span><span class="copy-fail">Failed</span>{% endcapture %}
   <dialog id="contact-modal" class="modal no-print" aria-labelledby="contact-title">
     <div class="modal-content">
       <button type="button" class="close-modal" aria-label="Close">&times;</button>
@@ -254,23 +255,25 @@
           <p><strong>Primary:</strong> <span id="email-primary-text"></span></p>
           <div class="contact-actions">
             <a href="#" id="email-primary-link" class="action-btn">Send email</a>
-            <button type="button" id="email-primary-copy" class="action-btn copy-btn" aria-live="polite">Copy</button>
+            <button type="button" id="email-primary-copy" class="action-btn copy-btn" aria-label="Copy primary email">{{ copy_label }}</button>
           </div>
         </div>
         <div class="contact-option">
           <p><strong>Academic:</strong> <span id="email-academic-text"></span></p>
           <div class="contact-actions">
             <a href="#" id="email-academic-link" class="action-btn">Send email</a>
-            <button type="button" id="email-academic-copy" class="action-btn copy-btn" aria-live="polite">Copy</button>
+            <button type="button" id="email-academic-copy" class="action-btn copy-btn" aria-label="Copy academic email">{{ copy_label }}</button>
           </div>
         </div>
       </div>
+      <span id="copy-status" class="sr-only" role="status"></span>
     </div>
   </dialog>
 
   <script>
   (function () {
     var modal = document.getElementById('contact-modal');
+    var status = document.getElementById('copy-status');           // read out by screen readers
     var opener = document.getElementById('contact-open');
     if (opener) opener.addEventListener('click', function () { modal.showModal(); });
     modal.querySelector('.close-modal').addEventListener('click', function () { modal.close(); });
@@ -284,10 +287,12 @@
       document.getElementById('email-' + name + '-link').href = 'mailto:' + email;
       var btn = document.getElementById('email-' + name + '-copy'), timer;
       btn.addEventListener('click', function () {
-        copy(email).then(function () { return 'Copied'; }, function () { return 'Copy failed'; }).then(function (label) {
-          btn.textContent = label;
+        copy(email).then(function () { return true; }, function () { return false; }).then(function (ok) {
+          btn.classList.toggle('is-failed', !ok);
+          btn.classList.add('is-done');                            // the label change is animated in _resume.scss
+          status.textContent = ok ? 'Copied ' + email : 'Copy failed';
           clearTimeout(timer);
-          timer = setTimeout(function () { btn.textContent = 'Copy'; }, 1800);
+          timer = setTimeout(function () { btn.classList.remove('is-done'); status.textContent = ''; }, 1600);
         });
       });
     }
