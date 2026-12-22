@@ -56,6 +56,12 @@
   var ticks = el('g', {}, svg);
   var trail = el('line', { 'class': 'trail', y1: GROUND, y2: GROUND }, svg);
   var bot = el('g', { 'class': 'bot' }, svg);
+  // Small note over the robot once it has landed below the bar (hidden on touch screens, which have no arrow keys)
+  var hint = document.createElement('span');
+  hint.className = 'walker-hint';
+  hint.setAttribute('aria-hidden', 'true');
+  hint.textContent = 'Use the arrow keys to move me';
+  nav.appendChild(hint);
   var hit = el('rect', { 'class': 'hit', x: -6, y: 0, width: BODY_L + 14, height: GROUND + 1 }, bot);
 
   var legs = [];
@@ -374,6 +380,12 @@
     var width = (turn < 0 ? -1 : 1) * Math.max(Math.abs(turn), 0.24);            // the body never gets thinner than its real width
     body.setAttribute('transform', 'translate(' + cx + ' ' + cy.toFixed(2) + ') rotate(' + (pitch * turn).toFixed(2) + ') scale(' + width.toFixed(3) + ' 1)');
     bot.setAttribute('transform', 'translate(' + x.toFixed(2) + ' ' + dropY.toFixed(2) + ')');
+    var tell = !!away && away.mode === 'rest' && !held;
+    if (tell) {                                                                  // above the robot, or under it when that would cover the links
+      var half = hint.offsetWidth / 2 + 8;
+      hint.style.transform = 'translate(' + clamp(x + cx, half, nav.clientWidth - half).toFixed(1) + 'px,' + (dropY < 72 ? dropY + 8 : dropY - 64).toFixed(1) + 'px) translateX(-50%)';
+    }
+    hint.classList.toggle('is-on', tell);
     trail.setAttribute('x1', left);
     trail.setAttribute('x2', Math.max(left, x + BODY_L / 2).toFixed(1));
   }
