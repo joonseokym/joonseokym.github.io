@@ -32,7 +32,7 @@ Built with Jekyll and GitHub Pages, originally based on [jglovier/resume-templat
 │   ├── docs/            Project reports and papers
 │   ├── images/
 │   │   ├── avatar.jpg
-│   │   ├── og-image-2026.png   Link preview image
+│   │   ├── og-image-robot.png   Link preview image
 │   │   ├── logos/       School, lab, and activity logos
 │   │   ├── thumbs/      Project card thumbnails (800×450)
 │   │   └── projects/    Figures used in each project post

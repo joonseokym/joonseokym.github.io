@@ -5,7 +5,7 @@ title: "Joonseo Kym"
 description: "Mechanical & Electrical Engineering at KAIST. Robotic hardware, mechanism design, and wearable sensing."
 url: "https://joonseokym.com"
 baseurl: ""
-og_image: "/assets/images/og-image-2026.png"   # link preview image (rename the file to force a refresh)
+og_image: "/assets/images/og-image-robot.png"   # link preview image (rename the file to force a refresh)
 
 # ---------------------------------------------------------------
 # Build (restart `jekyll serve` after editing this file)
