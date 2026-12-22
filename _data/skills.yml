@@ -3,14 +3,11 @@
 - skill: Languages
   description: Korean (Native), English (Fluent), German (Basic)
 
-- skill: Programming & Software
-  description: Python, C, C++ (Arduino), STM32 (STM32CubeIDE), LabVIEW, Keras, SolidWorks (CAD)
+- skill: Programming
+  description: Python, C, C++ (Arduino), LabVIEW
 
-- skill: Robotics & Engineering
-  description: System Modeling & Control, Dynamics, Mechanical Vibrations, Circuit Theory
+- skill: Hardware
+  description: STM32 (STM32CubeIDE), SolidWorks, 3D printing, pMMG sensor fabrication
 
-- skill: Hardware & Prototyping
-  description: Mechatronic System Integration, 3D Printing, Sensor Fabrication (pMMG), Actuator Interfacing
-
-- skill: Research & Analytics
-  description: Real-time Data Acquisition, Motion Capture (Vicon), Signal Processing, Experimental Validation, Scientific Writing
+- skill: Experiments
+  description: Data acquisition (NI myRIO), Motion capture (Vicon), Signal processing
