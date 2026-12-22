@@ -95,7 +95,7 @@
   &.has-rocks {
     padding-bottom: 0;
 
-    .wrapper { height: 156px; align-items: flex-start; }
+    .wrapper { height: 116px; align-items: flex-start; }
 
     // The bust of the site's owner on the ground line: a home button, and the robot's perch
     .nav-bust {
@@ -104,7 +104,7 @@
       line-height: 0;
       transition: transform .15s ease;
 
-      img { display: block; height: 104px; width: auto; }
+      img { display: block; height: 64px; width: auto; }
       &:hover { transform: translateY(-2px); }
     }
 
@@ -148,7 +148,7 @@
   }
 }
 
-.content-section { scroll-margin-top: 164px; }
+.content-section { scroll-margin-top: 124px; }
 
 // Hero
 

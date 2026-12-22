@@ -4,7 +4,7 @@ title: "Optimization of Deep Reinforcement Learning for Control Problems"
 ---
 
 ### Overview
-An intensive algorithmic research project focused on stabilizing and optimizing a Double Deep Q-Network (DDQN) agent to solve the CartPole control problem by systematically tuning hyperparameters.
+An intensive algorithmic research project focused on stabilizing and optimizing a Double Deep Q-Network (DDQN) agent to solve the CartPole control problem by systematically tuning hyperparameters. The work was done in KAIST's Pre-URP program, on site at the Gwangju Institute of Science and Technology (GIST) under Professor Jeha Ryu.
 
 ---
 

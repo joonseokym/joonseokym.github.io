@@ -8,7 +8,7 @@
   image: "/assets/images/thumbs/pmmg-sensor.jpg"
   anim: pmmg   # drawn by _includes/card-anim/pmmg.html; replaces the photo thumbnail
   anim_caption: "Each squat tests another site along the thigh (20–60%); pressure (solid) tracks knee torque (dashed) most closely at the ringed sites, VM 20% and VL 30%. Traces are illustrative."
-  summary: "Mapped where pMMG sensors best reflect knee joint torque across 20–60% thigh positions, identifying VM 20% and VL 30% as candidate sites."
+  summary: "Single-participant study mapping where pMMG sensors best reflect knee joint torque across 20–60% thigh positions, identifying VM 20% and VL 30% as candidate sites."
   description: <ul class="resume-item-list"><li>Conceptualized the study with my advisor and led it from hypothesis formulation through hardware design, experiments, and analysis.</li><li>Developed a data acquisition system using an STM32 microcontroller and MS5607 pressure sensors to measure muscle deformation via pneumatic mechanomyography (pMMG), a wearable modality robust to electrical noise.</li><li>Measured pMMG responses at 20–60% thigh-length positions on the vastus medialis, vastus lateralis, and biceps femoris during squat, single-leg squat, crouch gait, and walking, and quantified their association with knee joint torque (R²).</li><li>Designed and executed follow-up experiments at Angel Robotics (Daejeon Planet) using a Vicon motion-capture system and a force-plate treadmill to obtain reference knee joint torque via inverse dynamics.</li><li>Identified VM 20% and VL 30% as candidate attachment positions.</li></ul>
 
 # 2. Twisted String CPM Actuator
@@ -24,18 +24,18 @@
 
 # 3. Automatic Shuttlecock Classification & Arrangement Sweeper
 - project: Automatic Shuttlecock Classification & Arrangement Sweeper
-  role: ME340 Engineering Design Project • Student Engineer
+  role: ME340 Engineering Design Project • Student Engineer (team project)
   duration: Sep 2023 &mdash; Dec 2023
   url: "/2023/12/01/shuttlecock-sweeper.html"
   image: "/assets/images/thumbs/shuttlecock-sweeper.jpg"
   anim: shuttlecock-sweeper   # drawn by _includes/card-anim/shuttlecock-sweeper.html; replaces the photo thumbnail
   anim_caption: "Pushing the cart turns a wheel that drives the paddle and the cleated belts; shuttlecocks ride up, tip over the top pulley and drop head-down into the IR sensor cone."
   summary: "Wheel-driven conveyor sweeper that uses 16 IR sensors to sort out damaged shuttlecocks automatically."
-  description: <ul class="resume-item-list"><li>Designed and prototyped a mechanical sweeper incorporating a wheel-driven conveyor belt and a 3-pulley mechanism to automatically collect and lift badminton shuttlecocks from the ground.</li><li>Engineered a smart classification module using an Arduino and 16 IR light sensors to evaluate feather integrity by analyzing light transmission and standard deviation, automatically separating damaged units.</li><li>Fabricated the hardware utilizing SolidWorks, aluminum profiles, and 3D-printed components, while optimizing gear ratios (12/225) for efficient conveying velocity and integrating brush-type propellers to prevent payload damage.</li><li>Validated the system's efficacy through focus groups, A/B testing, and competitive analysis against commercial products, demonstrating superior performance in cost-effectiveness and user convenience.</li></ul>
+  description: <ul class="resume-item-list"><li>Designed and prototyped a mechanical sweeper incorporating a wheel-driven conveyor belt and a 3-pulley mechanism to automatically collect and lift badminton shuttlecocks from the ground.</li><li>Engineered a smart classification module using an Arduino and 16 IR light sensors to evaluate feather integrity by analyzing light transmission and standard deviation, automatically separating damaged units.</li><li>Fabricated the hardware utilizing SolidWorks, aluminum profiles, and 3D-printed components, while optimizing gear ratios (12/225) for efficient conveying velocity and using a foam-layered paddle to prevent payload damage.</li><li>Surveyed 57 people to compare the prototype with an alternative concept and with two existing products.</li></ul>
 
 # 4. DDQN Optimization
 - project: Optimization of Deep Reinforcement Learning for Control Problems
-  role: KAIST Pre-URP Program • Student Researcher
+  role: KAIST Pre-URP Program (hosted at GIST) • Student Researcher
   duration: Aug 2019 &mdash; Sep 2019
   url: "/2019/09/01/ddqn-optimization.html"
   image: "/assets/images/thumbs/ddqn-optimization.jpg"

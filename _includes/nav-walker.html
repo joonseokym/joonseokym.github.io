@@ -114,7 +114,7 @@
         a.href = '#' + h.id; a.title = full; a.setAttribute('aria-label', full);
         var num = document.createElement('span'), word = document.createElement('span');
         num.className = 'rock-n'; num.textContent = parts ? parts[1] : String(i + 1);
-        word.className = 'rock-w'; word.textContent = ' ' + (parts ? parts[2] : full).split(/[\s&,]+/)[0];   // hidden on phones
+        word.className = 'rock-w'; word.textContent = ' ' + (h.getAttribute('data-nav') || (parts ? parts[2] : full).split(/[\s&,]+/)[0]);   // data-nav on a heading sets its label; hidden on phones
         a.appendChild(num); a.appendChild(word); li.appendChild(a); list.appendChild(li);
       });
       wrap.appendChild(list);
@@ -128,7 +128,7 @@
   if (labeled) { nav.classList.add('has-rocks'); trail.style.display = 'none'; }
 
   // The bust: a home link standing left of the first rock, under the drawing so the robot shows in front of it
-  var BUST_H = 104, BUST_W = BUST_H * 116 / 184, BUST_TOP = 96.8;    // drawn size, and how high its head is where the feet rest
+  var BUST_H = 64, BUST_W = BUST_H * 116 / 184, BUST_TOP = BUST_H * 0.931;    // drawn size, and how high its head is where the feet rest
   var bust = null, bustCx = 0;
   if (labeled) {
     bust = document.createElement('a');
@@ -250,12 +250,9 @@
     return station(goalIdx);
   }
   function markSections() {
-    var current = null;
-    marks.forEach(function (m) {
-      var passed = scrollY >= m.top - 4;
-      m.tick.classList.toggle('is-passed', passed);
-      if (passed) current = m;
-    });
+    var p = progress(), at = p.t > 0.5 ? p.i + 1 : p.i;            // past halfway to the next rock counts as being there, as for the robot
+    var current = marks[at] || null;
+    marks.forEach(function (m, i) { m.tick.classList.toggle('is-passed', i <= at); });
     marks.forEach(function (m) {
       m.tick.classList.toggle('is-current', m === current);
       if (m.link) m.link.classList.toggle('is-active', m === current);

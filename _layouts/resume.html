@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+{% assign visible_pubs = site.data.publications | where_exp: "p", "p.hidden != true" %}
 {% include head.html %}
 
 <body class="theme-{% if site.resume_theme %}{{ site.resume_theme }}{% endif %}">
@@ -8,7 +9,7 @@
       <ul class="site-nav-links">
         {% if site.resume_section_projects %}<li><a href="#projects">Projects</a></li>{% endif %}
         {% if site.resume_section_experience %}<li><a href="#experience">Research</a></li>{% endif %}
-        {% if site.resume_section_patents %}<li><a href="#publications">Publications</a></li>{% endif %}
+        {% if site.resume_section_patents %}<li><a href="#publications">{% if visible_pubs.size > 0 %}Publications{% else %}Patents{% endif %}</a></li>{% endif %}
         {% if site.resume_section_recognition %}<li><a href="#awards">Awards</a></li>{% endif %}
       </ul>
     </div>
@@ -98,8 +99,8 @@
     {% if site.resume_section_patents %}
     <section class="content-section" id="publications">
       <div class="wrapper">
-        <header class="section-header"><h2>Publications and patents</h2></header>
-        {% for pub in site.data.publications %}{% if pub.hidden %}{% continue %}{% endif %}
+        <header class="section-header"><h2>{% if visible_pubs.size > 0 %}Publications and patents{% else %}Patents{% endif %}</h2></header>
+        {% for pub in visible_pubs %}
         <div class="entry" itemscope itemtype="http://schema.org/ScholarlyArticle">
           <div class="entry-date">{{ pub.year }}{% if pub.status %}<br><span class="badge">{{ pub.status }}</span>{% endif %}</div>
           <div>
