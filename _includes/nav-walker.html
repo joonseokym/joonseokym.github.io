@@ -5,6 +5,7 @@
   as a scroll-progress marker. Its gait follows its speed: walk when slow, trot
   at normal speed, bound when it has far to go. It turns around when you scroll
   up, hops when clicked (a double-click opens a small running game), can be picked up and dropped, looks at a nearby cursor,
+  climbs back up over the lines of text when it is dropped below the bar (down there the arrow keys drive it),
   and, left standing, fidgets a few times (a hop, a wiggle, a paw tap, a stretch) before crouching to rest.
   The section links are its route: under each link a small rock sits on the
   line, and the robot stands on the rock of the section you are reading.
@@ -294,6 +295,8 @@
   var gaitWant = 1, gait = 1;                                      // 0 walk, 1 trot, 2 bound (blended)
   var hopStart = null, hopY = 0, crouched = false, idleSince = 0, last = 0, running = false, idleTimer = null;
   var held = false, liftY = 0, fallV = 0, air = 0;                 // picked up by the pointer: height above ground, fall speed, flail clock
+  var dropY = 0, flail = 0;                                        // how far below the bar's line it is drawn; how much the legs paddle down there (0..1)
+  var away = null;                                                 // off the bar: falling, resting or climbing back (see below)
   // Idle fidgets: short moves played a few times before the robot settles down to rest
   var FIDGETS = [['hop', 900], ['wiggle', 1500], ['tap', 1400], ['stretch', 1900]], FIDGETS_BEFORE_REST = 3;
   var fidget = null, fidgets = 0, lastFidget = -1, restAt = 0, idleMark = -1;
@@ -315,7 +318,8 @@
     var turn = Math.cos(yaw), depth = Math.sin(yaw);
     function screen(lx, z) { return cx + (lx - cx) * turn + z * depth; }         // robot-local x and depth -> x as drawn
     function world(lx) { return x + screen(lx, 0); }                             // robot-local x -> track x
-    var inAir = clamp(liftY / 8, 0, 1);                                          // 0 on the ground, 1 once lifted clear
+    var below = away || dropY > 0;                                               // below the bar: no rocks under it
+    var inAir = below ? flail : clamp(liftY / 8, 0, 1);                          // 0 on the ground, 1 once lifted clear
     // Mid-leap: the body follows an arc from one rock top to the next and the legs tuck in
     var fly = 0, leapBase = 0, leapArc = 0, leapPitch = 0;
     if (leap) {
@@ -324,9 +328,17 @@
       leapArc = leap.arc * 4 * leapU * (1 - leapU);
       leapPitch = -10 * Math.sin(2 * Math.PI * leapU);                             // nose up on the way up, down on the way down
     }
+    if (away && away.u > 0) {
+      fly = clamp(Math.sin(Math.PI * away.u) * 3, 0, 1);
+      leapPitch = -16 * Math.cos(Math.PI * away.u) * fly;
+    }
+    else if (away && away.mode === 'drive') {
+      fly = away.pose;
+      leapPitch = clamp(away.vy * 1.8, -14, 14) * fly;
+    }
     // Height of the bust under it: all of it while perched, sliding to or from the rocks' level during a leap on or off
     var bustLift = leap ? BUST_TOP * (leap.b0 ? 1 - leapU : leap.b1 ? leapU : 0) : perch ? BUST_TOP : 0;
-    var free = Math.max(inAir, fly);                                             // 1 when the terrain no longer matters
+    var free = below ? 1 : Math.max(inAir, fly);                                 // 1 when the terrain no longer matters
     var hFront = terrainSmooth(world(cx + HIP_X)) * (1 - free), hHind = terrainSmooth(world(cx - HIP_X)) * (1 - free);
     var pitch = -g.pitch * amp * Math.cos((phase - 0.17) * 2 * Math.PI)          // gait rocking; degrees, + is nose down
       - Math.atan2(hFront - hHind, 2 * HIP_X) * 180 / Math.PI                    // tilt to follow the terrain
@@ -340,7 +352,7 @@
       var hx = cx + off * cos + l.dx, hy = cy + off * sin;
       var f = foot(phase + g.off[l.slot], g.duty, stride, lift);
       var fx = cx + off * (1 - 0.4 * tuck) + l.dx + f[0];                         // perched: feet drawn in onto the head
-      var fy = GROUND - FOOT_R - terrain(world(fx)) * (1 - tuck) + f[1] - (hopY + fHop) * 0.8 - bustLift;   // feet land on top of rocks
+      var fy = GROUND - FOOT_R - (below ? 0 : terrain(world(fx))) * (1 - tuck) + f[1] - (hopY + fHop) * 0.8 - bustLift;   // feet land on top of rocks
       if (l.front && fTap) fy -= Math.max(0, l.z > 0 ? fTap : -fTap);
       if (fly > 0) {                                                             // tucked legs mid-leap
         fx = mix(fx, hx + (l.front ? 4 : -5), fly);
@@ -361,17 +373,215 @@
     });
     var width = (turn < 0 ? -1 : 1) * Math.max(Math.abs(turn), 0.24);            // the body never gets thinner than its real width
     body.setAttribute('transform', 'translate(' + cx + ' ' + cy.toFixed(2) + ') rotate(' + (pitch * turn).toFixed(2) + ') scale(' + width.toFixed(3) + ' 1)');
-    bot.setAttribute('transform', 'translate(' + x.toFixed(2) + ' 0)');
+    bot.setAttribute('transform', 'translate(' + x.toFixed(2) + ' ' + dropY.toFixed(2) + ')');
     trail.setAttribute('x1', left);
     trail.setAttribute('x2', Math.max(left, x + BODY_L / 2).toFixed(1));
   }
+
+  // ---- Below the bar
+  // Dropped under the bar, the robot falls to the next horizontal rule of the
+  // page, or to the bottom of the window. It rests there for a few seconds, then
+  // climbs back, leaping from one line of text to the next. Its spot is kept in
+  // page coordinates, so it scrolls with what it stands on.
+  // away.mode: fall -> rest -> (ready -> jump) repeated -> null, back on the bar.
+  // An arrow key at any point switches to `drive`; left alone, it climbs again.
+  // Esc sends it home and gives the arrow keys back to the page (away.handsOff).
+  function barY() { return nav.getBoundingClientRect().bottom - 1; }   // the line it normally walks on, in the window
+  function startFall() {
+    var y = barY() + dropY, cx = x + BODY_L / 2, best = null;
+    ledges().forEach(function (l) {
+      if (l.rule && l.y >= y && l.y < innerHeight - 2 && l.l <= cx && l.r >= cx && (!best || l.y < best.y)) best = l;
+    });
+    fallV = 0; crouched = false;
+    away = { mode: 'fall', u: 0, y: y + scrollY, land: best ? best.y + scrollY : null };   // land null: the bottom of the window
+  }
+  // Everything it can stand on, in window coordinates: lines of text, pictures, and (rule: true) the page's rules
+  function ledges() {
+    var out = [];
+    function add(r, y, rule) { if (r.width > 16 && r.height >= 0) out.push({ l: r.left, r: r.right, y: y, rule: rule }); }
+    [].forEach.call(document.querySelectorAll('main, .post-wrapper, footer'), function (root) {
+      var walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), range = document.createRange(), node;
+      while ((node = walk.nextNode())) {
+        if (!node.nodeValue.trim() || node.parentNode.closest('svg, script, style')) continue;
+        range.selectNodeContents(node);
+        [].forEach.call(range.getClientRects(), function (r) { add(r, r.top + r.height * 0.24, false); });   // feet on top of the letters
+      }
+      [].forEach.call(root.querySelectorAll('.entry, .project-card, .post-header, hr, img, video, .btn'), function (n) {
+        var r = n.getBoundingClientRect(), cs = getComputedStyle(n);
+        if (n.matches('img, video, .btn')) add(r, r.top, false);
+        else {
+          if (parseFloat(cs.borderTopWidth)) add(r, r.top, true);
+          if (parseFloat(cs.borderBottomWidth)) add(r, r.bottom - 1, true);
+        }
+      });
+      if (parseFloat(getComputedStyle(root).borderTopWidth)) { var rr = root.getBoundingClientRect(); add(rr, rr.top, true); }
+    });
+    return out;
+  }
+  // The next leap up from window height y: a ledge a comfortable step higher, on the way to where it belongs
+  function nextLeap(y) {
+    var bar = barY(), cx = x + BODY_L / 2, want = goal() + BODY_L / 2, best = null, bestScore = Infinity;
+    if (y - bar > 95) {
+      ledges().forEach(function (l) {
+        var rise = y - l.y;
+        if (rise < 14 || l.y < bar + 12) return;
+        var to = clamp(cx + clamp(want - cx, -80, 80) + (Math.random() - 0.5) * 70, l.l + 8, Math.max(l.l + 8, l.r - 8)), dx = Math.abs(to - cx);
+        var easy = rise <= 120 && dx <= 170;
+        var score = easy ? Math.abs(rise - 58) + dx * 0.15 + Math.abs(want - to) * 0.2 + (dx < 18 ? 20 : 0) + Math.random() * 25
+          : 1000 + rise + dx * 0.5;                                // nothing near: the closest thing above
+        if (score < bestScore) { bestScore = score; best = { x: to - BODY_L / 2, y: l.y + scrollY }; }
+      });
+    }
+    return best || { x: x + clamp(want - cx, -150, 150), bar: true };
+  }
+  function roam(now, dt) {
+    if (away.mode === 'drive') { drive(now, dt); return; }
+    var a = away, bar = barY(), y = a.y - scrollY;
+    if (a.mode === 'fall') {
+      fallV = Math.min(fallV + 0.7 * dt, 24);
+      y += fallV * dt;
+      var ground = a.land === null ? innerHeight - 1 : a.land - scrollY;
+      if (y >= ground) {
+        y = ground; hipH -= Math.min(8, fallV); fallV = 0;
+        a.mode = 'rest'; a.since = now; a.until = now + 2500 + Math.random() * 1000;
+      }
+      a.y = y + scrollY;
+    }
+    else if (a.mode === 'jump') {
+      a.u = clamp((now - a.since) / a.dur, 0, 1);
+      var end = a.to.bar ? bar - (terrainSmooth(a.to.x + BODY_L / 2 + HIP_X) + terrainSmooth(a.to.x + BODY_L / 2 - HIP_X)) / 2 : a.to.y - scrollY;
+      x = mix(a.x0, a.to.x, a.u);
+      y = mix(a.y - scrollY, end, a.u) - a.arc * 4 * a.u * (1 - a.u);
+      if (a.u >= 1) {
+        hipH -= 4;
+        if (a.to.bar) { back(now); return; }
+        a.u = 0; a.y = a.to.y; aim(now, 120 + Math.random() * 140 + (Math.random() < 0.2 ? 400 : 0));
+      }
+    }
+    else {
+      if (a.land === null && a.mode === 'rest') { y = innerHeight - 1; a.y = y + scrollY; }   // on the window's edge: stays there while the page scrolls
+      if (y <= bar) { back(now); return; }                         // scrolled up to the bar: step onto it
+      if (a.mode === 'rest') {
+        var since = now - a.since;
+        if (since < 900) fPitch = 6 * (1 - since / 900) * Math.sin(since / 55);   // shake it off
+        if (now >= a.until) aim(now, 250);
+      }
+      else if (now >= a.until) {
+        a.mode = 'jump'; a.since = now; a.x0 = x;
+        var rise = Math.max(0, y - (a.to.bar ? bar : a.to.y - scrollY));
+        a.dur = clamp(240 + Math.hypot(a.to.x - x, rise) * 1.6, 320, 700);
+        a.arc = clamp(12 + rise * 0.08, 12, 26);
+      }
+    }
+    dropY = Math.min(y, innerHeight + 50) - bar;
+  }
+  function aim(now, pause) {                                       // pick the next ledge and crouch, facing it
+    var y = Math.min(away.y - scrollY, innerHeight + 40);          // scrolled out of sight below: come in from the window's edge
+    away.y = y + scrollY;
+    away.to = nextLeap(y);
+    away.mode = 'ready'; away.until = now + pause;
+    if (Math.abs(away.to.x - x) > 6) facing = away.to.x > x ? 1 : -1;
+  }
+  // Arrow keys: left and right walk (run when double-tapped and held), up jumps (higher while held), down drops to the next line
+  var keys = {}, tapKey = '', tapAt = -1e9, dash = false;          // the last left/right press, and whether it was a double tap
+  var WALK = 3, RUN = 7, JUMP = 12, GRAVITY = 0.55;
+  var spots = [], spotsAt = -1e9;                                  // ledges in page coordinates, looked up again every second
+  function takeOver() {
+    if (away.mode === 'drive') return;
+    away = { mode: 'drive', u: 0, y: barY() + dropY + scrollY, vx: 0, vy: away.mode === 'fall' ? fallV : 0, on: false, floor: false, pose: 0, jumpAt: -1e9, used: 0 };
+    fallV = 0; spotsAt = -1e9;
+  }
+  function drive(now, dt) {
+    var a = away, bar = barY(), y = a.y - scrollY, floor = innerHeight - 1;
+    if (now - spotsAt > 1000) {
+      spotsAt = now;
+      spots = ledges().map(function (l) { return { l: l.l, r: l.r, y: l.y + scrollY }; });
+    }
+    function under(lo, hi) {                                       // highest ledge below its middle, between two window heights
+      var cx = x + BODY_L / 2, best = null;
+      spots.forEach(function (l) {
+        var ly = l.y - scrollY;
+        if (ly >= lo && ly <= hi && cx >= l.l - 8 && cx <= l.r + 8 && (best === null || ly < best)) best = ly;
+      });
+      return best;
+    }
+    var push = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0);
+    if (push || keys.ArrowUp || keys.ArrowDown) a.used = now;
+    a.vx += (push * (dash ? RUN : WALK) - a.vx) * Math.min(1, (a.on ? 0.3 : 0.14) * dt);
+    if (Math.abs(a.vx) < 0.05) a.vx = 0;
+    if (push) facing = push;
+    x = clamp(x + a.vx * dt, 4, nav.clientWidth - BODY_L - 4);
+
+    if (a.on) {                                                    // still something under it?
+      if (a.floor) y = floor;
+      else { var here = under(y - 4, y + 4); if (here === null) a.on = false; else y = here; }
+      if (a.on && y <= bar) { back(now); return; }                 // the page scrolled it up to the bar
+      if (a.on && a.drop && !a.floor) { a.on = false; y += 5; a.vy = 1; }
+      else if (now - a.jumpAt < 130) { a.on = false; a.floor = false; a.jumpAt = -1e9; a.vy = -JUMP; }
+    }
+    a.drop = false;
+    if (!a.on) {
+      if (!keys.ArrowUp && a.vy < -5) a.vy = -5;                   // let go early: a lower jump
+      var y0 = y;
+      a.vy = Math.min(a.vy + GRAVITY * dt, 20);
+      y = Math.max(bar - 60, y + a.vy * dt);
+      if (a.vy > 0) {
+        if (y0 <= bar && y >= bar) { back(now); return; }          // came down on the bar: home
+        var land = under(y0 - 0.5, y);
+        a.floor = land === null && y >= floor;
+        if (land !== null || a.floor) { y = a.floor ? floor : land; hipH -= Math.min(6, a.vy * 0.6); a.vy = 0; a.on = true; }
+      }
+    }
+    if (y > floor) { y = floor; a.on = a.floor = true; a.vy = 0; }   // never out of sight below the window
+    a.pose += ((a.on ? 0 : 1) - a.pose) * Math.min(1, 0.35 * dt);
+    a.y = y + scrollY;
+    if (a.on && now - a.used > 3000) aim(now, 250);                // left alone: climb home
+    dropY = y - bar;
+  }
+  function letGo() {
+    if (away.mode === 'drive' && !away.on) { dropY = away.y - scrollY - barY(); var v = away.vy; startFall(); fallV = Math.max(0, v); }
+    else if (away.mode === 'drive' || away.mode === 'rest') aim(performance.now(), 250);
+    away.handsOff = true; dash = false;
+    wake();
+  }
+  addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && away && !held && !document.querySelector('dialog[open], .image-modal.is-open')) { letGo(); return; }
+    if (!/^Arrow/.test(e.key)) return;
+    if (!away || away.handsOff || held || down) {
+      if (e.repeat && keys[e.key]) e.preventDefault();             // still held from driving: don't start scrolling the page
+      return;
+    }
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || document.querySelector('dialog[open], .image-modal.is-open') || e.target.closest && e.target.closest('input, textarea, select, video, [contenteditable]')) return;
+    if (e.key === 'ArrowDown' && away.floor && away.on) { away.used = performance.now(); return; }   // at the window's edge, down scrolls the page as usual
+    e.preventDefault();
+    takeOver();
+    if (!e.repeat) {
+      if (e.key === 'ArrowUp') away.jumpAt = performance.now();
+      if (e.key === 'ArrowDown') away.drop = true;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        var t = performance.now();
+        dash = e.key === tapKey && t - tapAt < 300;
+        tapKey = e.key; tapAt = t;
+      }
+    }
+    away.used = performance.now();
+    keys[e.key] = true;
+    wake();
+  });
+  addEventListener('keyup', function (e) {
+    keys[e.key] = false;
+    if (e.key === tapKey) dash = false;
+  });
+  addEventListener('blur', function () { keys = {}; dash = false; });
+
+  function back(now) { away = null; dropY = 0; flail = 0; idleSince = now; }
 
   function tick(now) {
     var dt = clamp((now - last) / 16.67, 0, 3); last = now;      // frame time in 60 fps units; never negative
     var reflow = now < reflowUntil;
     if (reflow) layout();
     var gap = goal() - x, v;
-    var airborne = held || liftY > 0;
+    var airborne = held || liftY > 0 || !!away;
     if (leap && (airborne || reduce)) leap = null;
     wantLeap = false;
     if (airborne) perch = false;
@@ -380,7 +590,7 @@
     if (here !== null && !jumpy && !perch && !toBust && !(here === 0 && goalIdx === -1 && progress().i < 0)) here = null;   // walking: no leap, except on or off the bust
     if (here === marks.length - 1 && gap > 3) here = null;         // no rock further on: walk down
     if (reduce) { v = 0; x += gap; perch = labeled && stationAt(x) === -1; }   // reduced motion: move without animating
-    else if (airborne) v = 0;                                      // being carried or falling: no walking
+    else if (airborne) v = away && away.mode === 'drive' && away.on ? away.vx : 0;                                      // being carried or falling: no walking
     else if (leap) {                                               // in flight
       leapU = clamp((now - leap.start) / leap.dur, 0, 1);
       x = mix(leap.from, leap.to, leapU); v = 0; idleSince = now;
@@ -445,12 +655,16 @@
       else { var hold = clamp(Math.min(ft, 1 - ft) * 5, 0, 1); hold = hold * hold * (3 - 2 * hold); fPitch = 12 * hold; fBob = -2 * hold; }   // stretch: chest down, tail end up
     }
     tuck += ((perch ? 1 : 0) - tuck) * 0.2 * dt;
-    var wantH = crouched ? CROUCH : perch ? 13 : STAND;              // perched: sit low
+    var wantH = crouched ? CROUCH : perch || (away && away.mode === 'ready') ? 13 : STAND;              // perched: sit low
     hipH += (wantH - hipH) * 0.12 * dt;
     if (hopStart !== null) {
       var ht = (now - hopStart) / 520;
       if (ht >= 1) { hopStart = null; hopY = 0; } else hopY = 13 * 4 * ht * (1 - ht);
     }
+
+    if (away && !held) roam(now, dt);
+    if (away || dropY > 0) flail += ((held || (away && away.mode === 'fall') ? 1 : 0) - flail) * 0.3 * dt;
+    else flail = clamp(liftY / 8, 0, 1);
 
     // Picked up: legs paddle. Let go: fall, then squash on landing.
     if (airborne) air += 0.28 * dt;
@@ -505,17 +719,24 @@
     var n = nav.getBoundingClientRect(), nx = clamp(e.clientX - n.left - down.grab, -10, n.width - BODY_L + 10);
     if (Math.abs(nx - x) > 1) facing = nx > x ? 1 : -1;
     x = nx;
-    liftY = clamp(n.bottom - e.clientY - hipH, 0, 90);
+    away = null;
+    var h = n.bottom - e.clientY - hipH;                           // height above the bar's line; negative is below it
+    liftY = clamp(h, 0, 90);
+    dropY = clamp(-h, 0, innerHeight - n.bottom);
     wake();
   });
   function release() {
     if (!down) return;
-    if (held) { held = false; fallV = 0; }
+    if (held) {
+      held = false; fallV = 0;
+      if (dropY > 14) startFall();                                 // a slip of a few px doesn't count
+      else dropY = 0;
+    }
     else {                                                         // a plain click: hop
       var t = performance.now();
       if (t - lastClick < 400) { location.href = "{{ '/raibo-run/' | relative_url }}"; return; }   // double-click: the hidden running game
       lastClick = t;
-      if (hopStart === null) { hopStart = t; crouched = false; }
+      if (hopStart === null && (!away || away.mode === 'rest')) { hopStart = t; crouched = false; }
     }
     down = null; idleSince = performance.now();
     wake();
@@ -533,7 +754,12 @@
   }, { passive: true });
   document.documentElement.addEventListener('pointerleave', function () { pointer = null; wake(); });
   addEventListener('scroll', wake, { passive: true });
-  addEventListener('resize', function () { layout(); wake(); });
+  var lastW = innerWidth;
+  addEventListener('resize', function () {
+    if (away && innerWidth !== lastW) startFall();                 // the text has reflowed under it
+    lastW = innerWidth;
+    layout(); wake();
+  });
   addEventListener('load', function () { layout(); wake(); });
 
   layout();
