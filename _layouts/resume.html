@@ -35,7 +35,7 @@
             <a href="{{ site.resume_cv_url | relative_url }}" class="btn btn-primary" target="_blank" rel="noopener">Download CV</a>
             {% endif %}
             {% if site.resume_looking_for_work == 'yes' %}
-            <a href="javascript:void(0)" onclick="document.getElementById('contact-modal').style.display='block'" class="btn btn-secondary">Contact me</a>
+            <button type="button" id="contact-open" class="btn btn-secondary">Contact me</button>
             {% endif %}
             {% include icon-links.html %}
           </div>
@@ -244,85 +244,71 @@
     </div>
   </footer>
 
-  <!-- Contact Modal -->
-  <div id="contact-modal" class="modal no-print">
+  <!-- Contact dialog: a native <dialog>, so the browser handles focus and the Escape key -->
+  <dialog id="contact-modal" class="modal no-print" aria-labelledby="contact-title">
     <div class="modal-content">
-      <span class="close-modal" onclick="document.getElementById('contact-modal').style.display='none'">&times;</span>
-      <h2>Contact me</h2>
+      <button type="button" class="close-modal" aria-label="Close">&times;</button>
+      <h2 id="contact-title">Contact me</h2>
       <div class="contact-options">
         <div class="contact-option">
           <p><strong>Primary:</strong> <span id="email-primary-text"></span></p>
           <div class="contact-actions">
             <a href="#" id="email-primary-link" class="action-btn">Send email</a>
-            <button id="email-primary-copy" class="action-btn">Copy</button>
+            <button type="button" id="email-primary-copy" class="action-btn copy-btn" aria-live="polite">Copy</button>
           </div>
         </div>
         <div class="contact-option">
           <p><strong>Academic:</strong> <span id="email-academic-text"></span></p>
           <div class="contact-actions">
             <a href="#" id="email-academic-link" class="action-btn">Send email</a>
-            <button id="email-academic-copy" class="action-btn">Copy</button>
+            <button type="button" id="email-academic-copy" class="action-btn copy-btn" aria-live="polite">Copy</button>
           </div>
         </div>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <script>
-    // Email obfuscation to prevent spam bots
-    document.addEventListener('DOMContentLoaded', function() {
-      const u1 = "contact";
-      const d1 = "joonseokym.com";
-      const email1 = u1 + "@" + d1;
+  (function () {
+    var modal = document.getElementById('contact-modal');
+    var opener = document.getElementById('contact-open');
+    if (opener) opener.addEventListener('click', function () { modal.showModal(); });
+    modal.querySelector('.close-modal').addEventListener('click', function () { modal.close(); });
+    // The content fills the dialog box, so a click on the dialog itself is a click on the backdrop
+    modal.addEventListener('click', function (e) { if (e.target === modal) modal.close(); });
 
-      const u2 = "joonseo";
-      const d2 = "kaist.ac.kr";
-      const email2 = u2 + "@" + d2;
-
-      document.getElementById('email-primary-text').textContent = email1;
-      document.getElementById('email-primary-link').href = "mailto:" + email1;
-      document.getElementById('email-primary-copy').onclick = function() { copyToClipboard(email1); };
-
-      document.getElementById('email-academic-text').textContent = email2;
-      document.getElementById('email-academic-link').href = "mailto:" + email2;
-      document.getElementById('email-academic-copy').onclick = function() { copyToClipboard(email2); };
-    });
-
-    function copyToClipboard(text) {
-      navigator.clipboard.writeText(text).then(function() {
-        alert('Copied to clipboard: ' + text);
-      }, function(err) {
-        console.error('Could not copy text: ', err);
-        var textArea = document.createElement("textarea");
-        textArea.value = text;
-        document.body.appendChild(textArea);
-        textArea.focus();
-        textArea.select();
-        try {
-          document.execCommand('copy');
-          alert('Copied to clipboard: ' + text);
-        } catch (err) {
-          console.error('Fallback: Oops, unable to copy', err);
-        }
-        document.body.removeChild(textArea);
+    // Addresses are assembled here to keep them away from spam bots
+    function setup(name, user, domain) {
+      var email = user + '@' + domain;
+      document.getElementById('email-' + name + '-text').textContent = email;
+      document.getElementById('email-' + name + '-link').href = 'mailto:' + email;
+      var btn = document.getElementById('email-' + name + '-copy'), timer;
+      btn.addEventListener('click', function () {
+        copy(email).then(function () { return 'Copied'; }, function () { return 'Copy failed'; }).then(function (label) {
+          btn.textContent = label;
+          clearTimeout(timer);
+          timer = setTimeout(function () { btn.textContent = 'Copy'; }, 1800);
+        });
       });
     }
+    setup('primary', 'contact', 'joonseokym.com');
+    setup('academic', 'joonseo', 'kaist.ac.kr');
 
-    // Close modal when clicking outside of it
-    window.onclick = function(event) {
-      var modal = document.getElementById('contact-modal');
-      if (event.target == modal) {
-        modal.style.display = "none";
-      }
+    function copy(text) {
+      if (!navigator.clipboard) return Promise.resolve().then(function () { copyBySelection(text); });
+      return navigator.clipboard.writeText(text).catch(function () { copyBySelection(text); });
     }
-
-    // Close modal with the Escape key
-    document.addEventListener('keydown', function(event) {
-      var modal = document.getElementById('contact-modal');
-      if (event.key === 'Escape' && modal.style.display !== 'none') {
-        modal.style.display = "none";
-      }
-    });
+    function copyBySelection(text) {                               // fallback when the clipboard API is missing or refused
+      var back = document.activeElement, area = document.createElement('textarea');
+      area.value = text;
+      modal.appendChild(area);                                     // inside the dialog: the rest of the page can't take focus
+      area.select();
+      var ok = document.execCommand('copy');
+      modal.removeChild(area);
+      if (back) back.focus();
+      if (!ok) throw new Error('copy failed');
+    }
+  })();
   </script>
   {% include card-anim/player.html %}
   {% include nav-walker.html %}

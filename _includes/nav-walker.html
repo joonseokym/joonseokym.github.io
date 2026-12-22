@@ -13,7 +13,8 @@
   settles. Clicking a rock works like clicking its link. Left of the rocks
   stands a small bust of the site's owner: the robot starts out perched on
   its head, leaps off when you scroll, and leaps back up when you return to
-  the top. Clicking the bust goes home (to the top, on the home page).
+  the top. Once the robot has left, the bar gets lower and a small stone house
+  takes the bust's place. Clicking either goes home (to the top, on the home page).
   Project pages get
   their links from the numbered headings of the article ("2. Mechanism &
   Design" becomes "2 Mechanism"). Styles are in _sass/_resume.scss.
@@ -135,12 +136,17 @@
     bust.className = 'nav-bust';
     bust.href = "{{ '/' | relative_url }}";
     bust.title = 'Home';
+    bust.style.width = BUST_W.toFixed(1) + 'px';
     bust.setAttribute('aria-label', 'Home');
     var bustImg = document.createElement('img');
     bustImg.src = "{{ '/assets/images/bust-line.png' | relative_url }}";
     bustImg.alt = '';
     bustImg.height = BUST_H;
     bust.appendChild(bustImg);
+    // The house that replaces it in the low bar, cut from the same stone as the rocks
+    var house = el('svg', { 'class': 'nav-house', viewBox: '0 0 40 30', width: 40, height: 30, 'aria-hidden': 'true' }, bust);
+    el('path', { 'class': 'stone', d: 'M7 30L7.6 16.6L3 16L18.5 3.5L25 8L25.2 3.8L30 4.2L30 11.6L37 16.5L32.6 16.8L33.2 30Z' }, house);
+    el('path', { 'class': 'crease', d: 'M7.6 16.6L32.6 16.8M18.5 3.5L22.5 16.7M22.5 11.5L30 11.6M17 30L17.4 21.6L23 21.9L23 30' }, house);
     nav.insertBefore(bust, svg);
     bust.addEventListener('click', function (e) {                  // already home: just go back to the top
       if (location.pathname !== bust.pathname) return;
@@ -259,6 +265,15 @@
     });
   }
 
+  // The bar is tall only while the bust is needed: from the moment the robot heads
+  // back to it until the robot has jumped off again.
+  function fitBar() {
+    if (!labeled) return;
+    var home = progress().i < 0 && goalIdx < 0, onBust = perch || (leap && leap.b0 && leapU < 0.4);
+    if (home) nav.classList.remove('is-low');
+    else if (!onBust) nav.classList.add('is-low');
+  }
+
   // ---- State
   var x = 0, phase = 0, amp = 0, speed = 0, facing = 1, yaw = 0, hipH = STAND;   // yaw: 0 facing right, PI facing left
   var gaitWant = 1, gait = 1;                                      // 0 walk, 1 trot, 2 bound (blended)
@@ -369,6 +384,7 @@
       if (Math.abs(gap) < 0.4) v = gap;
       x += v * dt;
     }
+    fitBar();
     speed = Math.abs(v);
     // Each time it comes to rest on a station, pick how it will make the next crossing
     if (labeled && !reduce) {

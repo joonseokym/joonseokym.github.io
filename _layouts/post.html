@@ -9,7 +9,7 @@
     .post-nav .back-link { color: var(--nav-link); }
     .post-nav .back-link:hover { color: var(--accent); }
 
-    .post-content h4 { scroll-margin-top: 136px; }   /* a rock in the nav jumps here; clear the sticky bar */
+    .post-content h4 { scroll-margin-top: 108px; }   /* a rock in the nav jumps here; clear the sticky bar */
 
     .post-wrapper {
       max-width: 760px;
@@ -150,7 +150,7 @@
     <nav class="site-nav post-nav no-print">
       <div class="wrapper">
         <a href="{{ '/' | relative_url }}" class="site-name">{{ site.resume_name }}</a>
-        <a href="{{ '/' | relative_url }}#projects" class="back-link">← All projects</a>
+        {% if page.url == '/blog.html' %}<a href="{{ '/' | relative_url }}" class="back-link">← Home</a>{% else %}<a href="{{ '/' | relative_url }}#projects" class="back-link">← All projects</a>{% endif %}
       </div>
     </nav>
 

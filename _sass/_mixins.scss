@@ -48,6 +48,13 @@
   @media (max-width: 600px) { @content; }
 }
 
+// Enlarges the clickable area of a small link past its text, without moving anything
+@mixin tap-area($y, $x) {
+  position: relative;
+
+  &::after { content: ""; position: absolute; inset: $y $x; }
+}
+
 // type utilities
 
 @mixin sans {
